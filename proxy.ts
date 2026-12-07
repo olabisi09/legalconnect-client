@@ -7,6 +7,8 @@ const protectedRoutes = [
   "/activity",
   "/cases",
   "/calendar",
+  "/invoices",
+  "/trust",
 ];
 // Signed-in clients are sent to the dashboard instead of these.
 const guestOnlyRoutes = ["/login", "/forgot-password", "/reset-password"];
@@ -43,6 +45,8 @@ export const config = {
     "/activity/:path*",
     "/cases/:path*",
     "/calendar/:path*",
+    "/invoices/:path*",
+    "/trust/:path*",
     "/login",
     "/forgot-password",
     "/reset-password",

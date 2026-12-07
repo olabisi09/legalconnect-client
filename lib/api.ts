@@ -2,6 +2,16 @@ import { ApiResponse, PagedResponse } from "@/types/shared";
 import { Notification } from "@/types/notification";
 import { apiClient, toPage, unwrap } from "./api-client";
 import type { PayLinkKind, PayLinkPayment, PayLinkView } from "@/types/pay";
+import type {
+  BillingOverview,
+  ClientFundingRequest,
+  ClientInvoice,
+  ClientInvoiceDetail,
+  ClientPayment,
+  ClientTrustAccount,
+  ClientTrustTransaction,
+  InvoiceListParams,
+} from "@/types/billing";
 import {
   CaseListParams,
   ClientCaseDeadline,
@@ -249,6 +259,124 @@ export const payLinkAPI = {
   }) =>
     await apiClient
       .post<ApiResponse<PayLinkPayment>>(`${payBase(kind, token)}/confirm`, null, {
+        params: { reference },
+      })
+      .then(unwrap),
+};
+
+/** Reads a file response's name from Content-Disposition, falling back to a default. */
+const fileOf = (response: { data: Blob; headers: Record<string, unknown> }, fallback: string) => {
+  let fileName = fallback;
+  try {
+    fileName = getFileNameFromContentDispositionHeader(
+      (response.headers["content-disposition"] as string | undefined) ?? null,
+    );
+  } catch {
+    // keep the fallback name
+  }
+  return { blob: response.data, fileName };
+};
+
+export const billingAPI = {
+  getOverview: async () =>
+    await apiClient
+      .get<ApiResponse<BillingOverview>>("/client/billing/overview")
+      .then(unwrap),
+  getInvoices: async (params: InvoiceListParams = {}) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<ClientInvoice>>>("/client/invoices", { params })
+      .then(unwrap),
+  getCaseInvoices: async (caseId: string, params: InvoiceListParams = {}) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<ClientInvoice>>
+      >(`/client/cases/${caseId}/invoices`, { params })
+      .then(unwrap),
+  getInvoice: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<ClientInvoiceDetail>>(`/client/invoices/${id}`)
+      .then(unwrap),
+  downloadInvoice: async (invoice: Pick<ClientInvoice, "id" | "invoiceNumber">) =>
+    fileOf(
+      await apiClient.get<Blob>(`/client/invoices/${invoice.id}/download`, {
+        responseType: "blob",
+      }),
+      `${invoice.invoiceNumber}.pdf`,
+    ),
+  /** Starts a checkout for what's still owed; the same idempotencyKey never charges twice. */
+  pay: async ({
+    id,
+    idempotencyKey,
+    callbackUrl,
+  }: {
+    id: string;
+    idempotencyKey: string;
+    callbackUrl: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<ClientPayment>>(`/client/invoices/${id}/pay`, {
+        idempotencyKey,
+        callbackUrl,
+      })
+      .then(unwrap),
+  confirm: async ({ id, reference }: { id: string; reference: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<ClientPayment>
+      >(`/client/invoices/${id}/payments/confirm`, null, { params: { reference } })
+      .then(unwrap),
+};
+
+export const trustAPI = {
+  getAccounts: async () =>
+    await apiClient
+      .get<ApiResponse<ClientTrustAccount[]>>("/client/trust/accounts")
+      .then(unwrap),
+  getTransactions: async (accountId: string) =>
+    await apiClient
+      .get<
+        ApiResponse<ClientTrustTransaction[]>
+      >(`/client/trust/accounts/${accountId}/transactions`)
+      .then(unwrap),
+  downloadStatement: async ({
+    accountId,
+    from,
+    to,
+  }: {
+    accountId: string;
+    from?: string;
+    to?: string;
+  }) =>
+    fileOf(
+      await apiClient.get<Blob>(`/client/trust/accounts/${accountId}/statement/pdf`, {
+        params: { from, to },
+        responseType: "blob",
+      }),
+      "trust-statement.pdf",
+    ),
+  getFundingRequests: async () =>
+    await apiClient
+      .get<ApiResponse<ClientFundingRequest[]>>("/client/trust/funding-requests")
+      .then(unwrap),
+  pay: async ({
+    id,
+    idempotencyKey,
+    callbackUrl,
+  }: {
+    id: string;
+    idempotencyKey: string;
+    callbackUrl: string;
+  }) =>
+    await apiClient
+      .post<
+        ApiResponse<ClientPayment>
+      >(`/client/trust/funding-requests/${id}/pay`, { idempotencyKey, callbackUrl })
+      .then(unwrap),
+  confirm: async ({ id, reference }: { id: string; reference: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<ClientPayment>
+      >(`/client/trust/funding-requests/${id}/payments/confirm`, null, {
         params: { reference },
       })
       .then(unwrap),

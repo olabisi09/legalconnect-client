@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   RiCheckboxCircleLine,
@@ -11,29 +11,13 @@ import {
   RiTimeLine,
 } from "@remixicon/react";
 import { AppButton } from "@/components/app-button";
+import { Notice, PaymentResult } from "@/components/payment-notice";
+import { usePaymentReturn } from "@/hooks/use-payment-return";
 import { payLinkAPI } from "@/lib/api";
 import { normalizeApiError } from "@/lib/error";
 import { formatDateString, formatMoney } from "@/lib/formatter";
-import type { PayLinkKind, PayLinkPayment, PayLinkView } from "@/types/pay";
-
-/**
- * One key per link for this browser session, so a double click or a retry after a
- * failed redirect never starts two charges. A new key after a failed payment.
- */
-function idempotencyKey(kind: PayLinkKind, token: string, fresh = false) {
-  const store = `pay-key:${kind}:${token}`;
-  try {
-    if (!fresh) {
-      const existing = sessionStorage.getItem(store);
-      if (existing) return existing;
-    }
-    const key = crypto.randomUUID();
-    sessionStorage.setItem(store, key);
-    return key;
-  } catch {
-    return crypto.randomUUID();
-  }
-}
+import { paymentKey } from "@/lib/payments";
+import type { PayLinkKind, PayLinkView } from "@/types/pay";
 
 function Row({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
   return (
@@ -42,33 +26,6 @@ function Row({ label, value, strong }: { label: string; value: React.ReactNode; 
       <span className={`text-right text-[13px] tabular-nums text-lc-ink ${strong ? "font-semibold" : "font-medium"}`}>
         {value}
       </span>
-    </div>
-  );
-}
-
-function Notice({
-  tone,
-  icon: Icon,
-  title,
-  children,
-}: {
-  tone: "good" | "bad" | "wait";
-  icon: React.ElementType;
-  title: string;
-  children?: React.ReactNode;
-}) {
-  const styles = {
-    good: "border-lc-ledger/30 bg-lc-ledger-pale text-lc-ledger",
-    bad: "border-lc-stamp/30 bg-lc-stamp/10 text-lc-stamp",
-    wait: "border-lc-ink/15 bg-lc-paper-warm text-lc-ink",
-  }[tone];
-  return (
-    <div className={`flex items-start gap-3 rounded-[3px] border px-4 py-3 ${styles}`}>
-      <Icon className="mt-0.5 size-5 shrink-0" />
-      <div className="text-sm">
-        <p className="font-medium">{title}</p>
-        {children ? <div className="mt-1 text-[13px] opacity-90">{children}</div> : null}
-      </div>
     </div>
   );
 }
@@ -97,55 +54,10 @@ function Summary({ kind, view }: { kind: PayLinkKind; view: PayLinkView }) {
   );
 }
 
-function PaymentResult({
-  payment,
-  view,
-  onRetry,
-  onCheckAgain,
-  checking,
-}: {
-  payment: PayLinkPayment;
-  view: PayLinkView | undefined;
-  onRetry: () => void;
-  onCheckAgain: () => void;
-  checking: boolean;
-}) {
-  const amount = payment.amount != null ? formatMoney(payment.amount, payment.currency) : "Your payment";
-  if (payment.status === "SUCCESSFUL") {
-    return (
-      <Notice tone="good" icon={RiCheckboxCircleLine} title="Payment received">
-        {amount} was paid to {view?.firmName ?? "the firm"}. You can close this page;
-        the firm has been told.
-      </Notice>
-    );
-  }
-  if (payment.status === "FAILED") {
-    return (
-      <div className="grid gap-3">
-        <Notice tone="bad" icon={RiErrorWarningLine} title="The payment didn't go through">
-          {payment.errorMessage ?? "Nothing was taken. You can try again."}
-        </Notice>
-        <AppButton onClick={onRetry}>Try again</AppButton>
-      </div>
-    );
-  }
-  // PENDING, PROCESSING or REVIEW: the provider hasn't settled it yet.
-  return (
-    <div className="grid gap-3">
-      <Notice tone="wait" icon={RiTimeLine} title="Your payment is being processed">
-        This can take a few minutes. Please don&apos;t pay again; check back shortly.
-      </Notice>
-      <AppButton variant="outline" loading={checking} loadingText="Checking..." onClick={onCheckAgain}>
-        Check again
-      </AppButton>
-    </div>
-  );
-}
-
 export function PayLink({ kind }: { kind: PayLinkKind }) {
   const { token } = useParams<{ token: string }>();
-  const search = useSearchParams();
   const [error, setError] = useState<string | null>(null);
+  const scope = `${kind}:${token}`;
 
   const { data: view, isLoading, error: viewError, refetch } = useQuery({
     queryKey: ["pay-link", kind, token],
@@ -154,18 +66,14 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
     retry: false,
   });
 
-  // The provider sends the payer back with its reference in a named parameter.
-  const param = view?.callbackReferenceParam || "reference";
-  const reference = search.get(param) || search.get("reference") || search.get("transRef");
-
   const confirm = useMutation({
-    mutationFn: (ref: string) => payLinkAPI.confirm({ kind, token, reference: ref }),
+    mutationFn: (reference: string) => payLinkAPI.confirm({ kind, token, reference }),
     onSuccess: () => refetch(),
     onError: (e) => setError(normalizeApiError(e).message),
   });
   const checkout = useMutation({
     mutationFn: (fresh: boolean) =>
-      payLinkAPI.checkout({ kind, token, idempotencyKey: idempotencyKey(kind, token, fresh) }),
+      payLinkAPI.checkout({ kind, token, idempotencyKey: paymentKey(scope, fresh) }),
     onSuccess: (payment) => {
       if (payment.checkoutUrl) window.location.assign(payment.checkoutUrl);
       else setError(payment.errorMessage ?? "The payment couldn't be started. Please try again.");
@@ -173,14 +81,17 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
     onError: (e) => setError(normalizeApiError(e).message),
   });
 
-  // Confirm once when we come back from the provider.
-  const confirmed = useRef(false);
-  useEffect(() => {
-    if (reference && view && !confirmed.current) {
-      confirmed.current = true;
-      confirm.mutate(reference);
-    }
-  }, [reference, view, confirm]);
+  // Back from the provider: confirm once, with the reference it sent.
+  const reference = usePaymentReturn({
+    param: view?.callbackReferenceParam,
+    ready: Boolean(view),
+    onReturn: (ref) => confirm.mutate(ref),
+  });
+
+  const pay = (fresh: boolean) => {
+    setError(null);
+    checkout.mutate(fresh);
+  };
 
   const title = kind === "invoice" ? "Pay your invoice" : "Fund your client account";
 
@@ -220,33 +131,33 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
       <Summary kind={kind} view={view} />
 
       {reference ? (
-        confirm.isPending || (!confirm.data && !error) ? (
-          <Notice tone="wait" icon={RiLoader4Line} title="Checking your payment…" />
-        ) : confirm.data ? (
-          <PaymentResult
-            payment={confirm.data}
-            view={view}
-            checking={confirm.isPending}
-            onCheckAgain={() => confirm.mutate(reference)}
-            onRetry={() => {
-              setError(null);
-              checkout.mutate(true);
-            }}
-          />
-        ) : null
+        <PaymentResult
+          payment={confirm.data}
+          confirming={confirm.isPending}
+          error={confirm.isError ? error : null}
+          payee={view.firmName}
+          busy={confirm.isPending || checkout.isPending}
+          onCheckAgain={() => confirm.mutate(reference)}
+          onContinue={() => pay(false)}
+          onRetry={() => pay(true)}
+        />
       ) : paidAlready ? (
         <Notice tone="good" icon={RiCheckboxCircleLine} title="Already paid">
           There&apos;s nothing left to pay on this {kind === "invoice" ? "invoice" : "request"}.
         </Notice>
       ) : linkDead ? (
-        <Notice tone="bad" icon={RiErrorWarningLine} title={view.linkStatus === "REPLACED" ? "A newer link was sent" : "This link has expired"}>
+        <Notice
+          tone="bad"
+          icon={RiErrorWarningLine}
+          title={view.linkStatus === "REPLACED" ? "A newer link was sent" : "This link has expired"}
+        >
           {view.linkStatus === "REPLACED"
             ? "Please use the link in the most recent email from your law firm."
             : "Please ask your law firm to send a new one."}
         </Notice>
       ) : !view.payable ? (
-        <Notice tone="wait" icon={RiTimeLine} title="This can't be paid online right now">
-          {view.status === "CANCELLED"
+        <Notice tone="wait" icon={RiTimeLine} title="Nothing to pay online">
+          {view.status === "CANCELLED" || view.status === "VOIDED"
             ? "The firm has cancelled this request."
             : "Please contact your law firm to arrange payment."}
         </Notice>
@@ -255,17 +166,14 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
           <AppButton
             loading={checkout.isPending}
             loadingText="Taking you to payment..."
-            onClick={() => {
-              setError(null);
-              checkout.mutate(false);
-            }}
+            onClick={() => pay(false)}
           >
             Pay {formatMoney(kind === "invoice" ? view.amountDue : view.amount, view.currency)}
           </AppButton>
           {kind === "trust" ? (
             <p className="text-center text-xs text-lc-slate">
-              The payment provider&apos;s fee is added on top. The money goes into
-              the firm&apos;s client account, held for you.
+              The payment provider&apos;s fee is added on top, so the full amount
+              reaches the firm&apos;s client account, held for you.
             </p>
           ) : null}
           {view.linkExpiresAt ? (
@@ -276,7 +184,7 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
         </div>
       )}
 
-      {error ? (
+      {error && !confirm.isError ? (
         <Notice tone="bad" icon={RiErrorWarningLine} title="Something went wrong">
           {error}
         </Notice>

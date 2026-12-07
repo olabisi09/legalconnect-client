@@ -56,12 +56,8 @@ const practiceNav = [
 ];
 
 const financeNav = [
-  {
-    title: "Trust Accounting",
-    href: "/trust",
-    icon: RiGovernmentLine,
-  },
-  { title: "Billing", href: "/billing", icon: RiReceiptLine },
+  { title: "Invoices", href: "/invoices", icon: RiReceiptLine },
+  { title: "Client account", href: "/trust", icon: RiGovernmentLine },
 ];
 
 const firmNav = [

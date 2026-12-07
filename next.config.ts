@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // Links in client emails use /portal/...; the portal's pages live at the root.
+  redirects() {
+    return [
+      { source: "/portal/invoices/:id", destination: "/invoices/:id", permanent: false },
+      { source: "/portal/invoices", destination: "/invoices", permanent: false },
+      { source: "/portal/trust", destination: "/trust", permanent: false },
+    ];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -185,3 +185,22 @@ export function formatDuration(minutes: number): string {
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
 }
+
+/** Money in the record's own currency (e.g. NGN); falls back to "CODE 1,234.00". */
+export function formatMoney(
+  value: number | null | undefined,
+  currency: string | null | undefined,
+) {
+  const amount = value ?? 0;
+  const code = currency || "NGN";
+  try {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${code} ${amount.toFixed(2)}`;
+  }
+}

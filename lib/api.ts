@@ -1,6 +1,7 @@
 import { ApiResponse, PagedResponse } from "@/types/shared";
 import { Notification } from "@/types/notification";
 import { apiClient, toPage, unwrap } from "./api-client";
+import type { PayLinkKind, PayLinkPayment, PayLinkView } from "@/types/pay";
 import {
   CaseListParams,
   ClientCaseDeadline,
@@ -209,5 +210,46 @@ export const profileAPI = {
   updateProfile: async (payload: UpdateProfilePayload) =>
     await apiClient
       .put<ApiResponse<ClientProfile>>("/client/profile", payload)
+      .then(unwrap),
+};
+
+/** Public pay-link endpoints, authorised by the token in the emailed link. */
+const payBase = (kind: PayLinkKind, token: string) =>
+  `/public/${kind === "invoice" ? "pay" : "trust-pay"}/${encodeURIComponent(token)}`;
+
+export const payLinkAPI = {
+  view: async ({ kind, token }: { kind: PayLinkKind; token: string }) =>
+    await apiClient
+      .get<ApiResponse<PayLinkView>>(payBase(kind, token))
+      .then(unwrap),
+  /** Starts a checkout; the same idempotencyKey never charges twice. */
+  checkout: async ({
+    kind,
+    token,
+    idempotencyKey,
+  }: {
+    kind: PayLinkKind;
+    token: string;
+    idempotencyKey: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<PayLinkPayment>>(`${payBase(kind, token)}/checkout`, {
+        idempotencyKey,
+      })
+      .then(unwrap),
+  /** After the provider sends the payer back with its transaction reference. */
+  confirm: async ({
+    kind,
+    token,
+    reference,
+  }: {
+    kind: PayLinkKind;
+    token: string;
+    reference: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<PayLinkPayment>>(`${payBase(kind, token)}/confirm`, null, {
+        params: { reference },
+      })
       .then(unwrap),
 };

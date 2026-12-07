@@ -40,6 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // next-themes sets the theme's class and color-scheme before React loads, on purpose.
+      suppressHydrationWarning
       className={cn(
         "h-full",
         "antialiased",

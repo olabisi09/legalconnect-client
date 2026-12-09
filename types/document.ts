@@ -1,15 +1,19 @@
 // Clients only see documents the firm shared with the case's clients (CASE_CLIENTS).
-// Field names follow the Document entity; confirm the client DTO against the backend.
+// Field names follow GET /client/cases/{id}/documents and GET /client/documents/{id}.
 
 export interface ClientDocument {
   id: string;
   caseId: string;
-  fileName: string;
+  name: string;
   fileType?: string | null;
   fileSize?: number | null;
-  status?: string;
+  /** Version number, from 1. */
+  version?: number | null;
+  /** When the firm shared it with the client (list only). */
+  sharedAt?: string | null;
+  /** Detail only. */
   description?: string | null;
-  currentVersionNumber?: number;
+  downloadAvailable?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

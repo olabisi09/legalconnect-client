@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { RiArrowLeftSLine } from "@remixicon/react";
 
 import { CardContent } from "@/components/ui/card";
@@ -18,6 +19,8 @@ import { CaseDeadlines } from "./case-deadlines";
 import { CaseTimeline } from "./case-timeline";
 import { CaseDocuments } from "./case-documents";
 import { InvoicesTable } from "../../invoices/invoices-table";
+
+const CASE_TABS = ["overview", "timeline", "documents", "invoices"];
 
 function BackToCases() {
   return (
@@ -63,6 +66,8 @@ export function CaseDetail({
   params: Promise<{ caseId: string }>;
 }) {
   const { caseId } = use(params);
+  const requestedTab = useSearchParams().get("tab");
+  const tab = requestedTab && CASE_TABS.includes(requestedTab) ? requestedTab : "overview";
   const { data, isLoading, isError, error, refetch } = useCase(caseId);
   const removed = useRedirectIfRemovedFromCase(error);
 
@@ -120,7 +125,8 @@ export function CaseDetail({
         </CardContent>
       </DashboardCard>
 
-      <Tabs defaultValue="overview">
+      {/* Notices link here with ?tab=documents etc.; the key lets a new link switch tabs. */}
+      <Tabs key={tab} defaultValue={tab}>
         <TabsList variant="line">
           <TabsTrigger value="overview">Deadlines</TabsTrigger>
           <TabsTrigger value="timeline">Court updates</TabsTrigger>

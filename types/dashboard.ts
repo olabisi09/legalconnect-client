@@ -4,6 +4,8 @@ export interface Dashboard {
   totalDocuments: number;
   totalOutstanding: number;
   unreadNotificationCount: number;
+  /** ISO code of the firm's currency, e.g. NGN. */
+  currency?: string;
   upcomingDeadlines: UpcomingDeadline[];
   recentActivity: RecentActivity[];
 }

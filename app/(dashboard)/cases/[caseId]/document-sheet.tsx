@@ -11,7 +11,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDocument } from "@/hooks/features/use-documents";
 import { formatBytes, formatDateString } from "@/lib/formatter";
-import { formatEnum } from "@/lib/utils";
 import { DashboardError } from "../../dashboard/dashboard-error";
 import { DocumentFileIcon } from "./document-file-icon";
 import { DownloadButton } from "./download-button";
@@ -57,13 +56,13 @@ export function DocumentSheet({
             <SheetHeader>
               <span className="flex h-10 w-10 items-center justify-center rounded-[3px] border border-border bg-lc-paper-warm text-lc-slate">
                 <DocumentFileIcon
-                  fileName={data.fileName}
+                  fileName={data.name}
                   fileType={data.fileType}
                   className="size-5"
                 />
               </span>
               <SheetTitle className="break-all font-newsreader text-lg font-medium">
-                {data.fileName}
+                {data.name}
               </SheetTitle>
               {data.description && (
                 <SheetDescription>{data.description}</SheetDescription>
@@ -76,9 +75,8 @@ export function DocumentSheet({
                 label="Size"
                 value={data.fileSize ? formatBytes(data.fileSize) : "—"}
               />
-              <Row label="Status" value={formatEnum(data.status)} />
-              {data.currentVersionNumber != null && (
-                <Row label="Version" value={`v${data.currentVersionNumber}`} />
+              {data.version != null && (
+                <Row label="Version" value={`v${data.version}`} />
               )}
               {data.createdAt && (
                 <Row label="Added" value={formatDateString(data.createdAt)} />
@@ -89,7 +87,13 @@ export function DocumentSheet({
             </dl>
 
             <SheetFooter>
-              <DownloadButton document={data} label="Download" />
+              {data.downloadAvailable === false ? (
+                <p className="text-xs text-muted-foreground">
+                  This file isn&apos;t available to download yet.
+                </p>
+              ) : (
+                <DownloadButton document={data} label="Download" />
+              )}
             </SheetFooter>
           </>
         )}

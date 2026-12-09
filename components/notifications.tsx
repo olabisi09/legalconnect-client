@@ -16,6 +16,7 @@ import {
   RiFolderLine,
   RiShieldCheckLine,
   RiCheckDoubleLine,
+  RiCalendarEventLine,
 } from "@remixicon/react";
 import {
   useMarkAllNotificationsAsRead,
@@ -29,16 +30,21 @@ import type { Notification } from "@/types/notification";
 import { formatRelativeTime } from "@/lib/formatter";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useDownloadReceipt } from "@/hooks/features/use-billing";
 
-/** Where a notice takes the client when they open it, if anywhere. */
+/** Where a notice takes the client when they open it, if anywhere. Payments download a receipt instead. */
 function notificationHref(n: Notification): string | null {
   switch (n.resourceType) {
     case "INVOICE":
       return n.resourceId ? `/invoices/${n.resourceId}` : "/invoices";
     case "TRUST_FUNDING_REQUEST":
       return "/trust";
+    case "DOCUMENT":
+      return n.caseId ? `/cases/${n.caseId}?tab=documents` : null;
+    case "HEARING":
+      return "/calendar";
     default:
-      return null;
+      return n.caseId ? `/cases/${n.caseId}` : null;
   }
 }
 
@@ -49,6 +55,7 @@ export function Notifications() {
   const markAllAsRead = useMarkAllNotificationsAsRead();
 
   const router = useRouter();
+  const downloadReceipt = useDownloadReceipt();
   const [open, setOpen] = useState(false);
   const notifications = data?.data ?? [];
   const unreadCount = unreadCountData ?? 0;
@@ -108,6 +115,10 @@ export function Notifications() {
                   notification={notification}
                   onClick={() => {
                     if (!notification.read) markAsRead.mutate(notification.id);
+                    if (notification.resourceType === "PAYMENT" && notification.resourceId) {
+                      downloadReceipt.mutate(notification.resourceId);
+                      return;
+                    }
                     const href = notificationHref(notification);
                     if (href) {
                       setOpen(false);
@@ -143,6 +154,7 @@ function getNotificationIcon(type: string) {
     t.includes("payment")
   )
     return <RiWallet3Line className="h-4 w-4" />;
+  if (t.includes("hearing")) return <RiCalendarEventLine className="h-4 w-4" />;
   if (t.includes("case") || t.includes("matter"))
     return <RiFolderLine className="h-4 w-4" />;
   if (t.includes("audit") || t.includes("security") || t.includes("mfa"))
@@ -190,6 +202,11 @@ function NotificationItem({
         {notification.body ? (
           <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">
             {notification.body}
+          </p>
+        ) : null}
+        {notification.resourceType === "PAYMENT" ? (
+          <p className="mt-1 font-plexmono text-[10px] uppercase tracking-wide text-primary">
+            Download receipt
           </p>
         ) : null}
       </div>

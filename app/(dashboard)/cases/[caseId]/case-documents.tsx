@@ -80,7 +80,7 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden sm:table-cell">Size</TableHead>
                   <TableHead className="hidden md:table-cell">
-                    Updated
+                    Shared
                   </TableHead>
                   <TableHead className="w-10">
                     <span className="sr-only">Download</span>
@@ -98,14 +98,14 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
                       >
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-border bg-lc-paper-warm text-lc-slate">
                           <DocumentFileIcon
-                            fileName={doc.fileName}
+                            fileName={doc.name}
                             fileType={doc.fileType}
                             className="size-4"
                           />
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate text-[13px] font-medium text-foreground hover:underline">
-                            {doc.fileName}
+                            {doc.name}
                           </span>
                           {doc.description && (
                             <span className="block truncate text-[11.5px] text-muted-foreground">
@@ -119,9 +119,9 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
                       {doc.fileSize ? formatBytes(doc.fileSize) : "—"}
                     </TableCell>
                     <TableCell className="hidden font-plexmono text-[11px] text-muted-foreground md:table-cell">
-                      {doc.updatedAt || doc.createdAt
+                      {doc.sharedAt || doc.updatedAt || doc.createdAt
                         ? formatDate(
-                            (doc.updatedAt ?? doc.createdAt)!.slice(0, 10),
+                            (doc.sharedAt ?? doc.updatedAt ?? doc.createdAt)!.slice(0, 10),
                           )
                         : "—"}
                     </TableCell>

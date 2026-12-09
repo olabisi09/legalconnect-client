@@ -20,6 +20,8 @@ export interface CalendarEvent {
   allDay?: boolean;
   location?: string | null;
   caseId?: string | null;
+  caseName?: string | null;
+  status?: string | null;
   reminders?: number[];
 }
 

@@ -43,6 +43,12 @@ export const useDownloadInvoice = () =>
     onSuccess: ({ blob, fileName }) => downloadDocumentFile(blob, fileName),
   });
 
+export const useDownloadReceipt = () =>
+  useMutation({
+    mutationFn: billingAPI.downloadReceipt,
+    onSuccess: ({ blob, fileName }) => downloadDocumentFile(blob, fileName),
+  });
+
 /** After a payment, refresh every invoice view and the dashboard's balances. */
 export const useRefreshBilling = () => {
   const queryClient = useQueryClient();

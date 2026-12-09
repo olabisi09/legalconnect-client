@@ -20,7 +20,7 @@ export function DownloadButton({
     <Button
       variant={label ? "outline" : "ghost"}
       size={label ? "sm" : "icon-sm"}
-      aria-label={`Download ${document.fileName}`}
+      aria-label={`Download ${document.name}`}
       disabled={isDownloading}
       onClick={(e) => {
         e.stopPropagation();

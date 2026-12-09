@@ -219,13 +219,13 @@ export const documentsAPI = {
       .then(unwrap),
 
   /** Raw file stream, not JSON. Falls back to the stored name if the header has none. */
-  download: async (document: Pick<ClientDocument, "id" | "fileName">) => {
+  download: async (document: Pick<ClientDocument, "id" | "name">) => {
     const response = await apiClient.get<Blob>(
       `/client/documents/${document.id}/download`,
       { responseType: "blob" },
     );
 
-    let fileName = document.fileName;
+    let fileName = document.name;
     try {
       fileName = getFileNameFromContentDispositionHeader(
         response.headers["content-disposition"] ?? null,
@@ -238,11 +238,34 @@ export const documentsAPI = {
   },
 };
 
+/** What GET /client/calendar/events sends: one row per hearing or event, with a single date. */
+type CalendarEventRow = {
+  id: string;
+  title: string;
+  type: string;
+  date: string;
+  location?: string | null;
+  caseId?: string | null;
+  caseName?: string | null;
+  status?: string | null;
+};
+
 export const calendarAPI = {
-  getEvents: async (params: CalendarParams = {}) =>
-    await apiClient
-      .get<ApiResponse<CalendarEvent[]>>("/client/calendar/events", { params })
-      .then(unwrap),
+  getEvents: async (params: CalendarParams = {}): Promise<CalendarEvent[]> => {
+    const rows = await apiClient
+      .get<ApiResponse<CalendarEventRow[]>>("/client/calendar/events", { params })
+      .then(unwrap);
+    return (rows ?? []).map((r) => ({
+      id: r.id,
+      title: r.title,
+      eventType: (r.type || "OTHER") as CalendarEvent["eventType"],
+      startTime: r.date,
+      location: r.location,
+      caseId: r.caseId,
+      caseName: r.caseName,
+      status: r.status,
+    }));
+  },
 };
 
 export const profileAPI = {
@@ -336,6 +359,14 @@ export const billingAPI = {
         responseType: "blob",
       }),
       `${invoice.invoiceNumber}.pdf`,
+    ),
+  /** The receipt for a payment on one of the client's cases (404 otherwise). */
+  downloadReceipt: async (paymentId: string) =>
+    fileOf(
+      await apiClient.get<Blob>(`/client/payments/${paymentId}/receipt`, {
+        responseType: "blob",
+      }),
+      "receipt.pdf",
     ),
   /** Starts a checkout for what's still owed; the same idempotencyKey never charges twice. */
   pay: async ({

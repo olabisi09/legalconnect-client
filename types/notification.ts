@@ -5,6 +5,8 @@ export interface Notification {
   body: string;
   resourceType: string;
   resourceId: string;
+  /** The case it's about, when there is one. */
+  caseId?: string | null;
   read: boolean;
   readAt: string;
   createdAt: string;

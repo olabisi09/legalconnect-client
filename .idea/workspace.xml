@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="0280ab39-97aa-4df1-80df-7b3a0371a7df" name="Changes" comment="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning.">
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-detail.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-detail.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-documents.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-documents.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/document-sheet.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/document-sheet.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/cases-list.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/cases-list.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/dashboard/upcoming-deadlines.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/dashboard/upcoming-deadlines.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/invoices/[invoiceId]/invoice-detail.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/invoices/[invoiceId]/invoice-detail.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/trust/funding-requests.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/trust/funding-requests.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/app-sidebar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/app-sidebar.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/notifications.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/notifications.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/hooks/features/use-documents.ts" beforeDir="false" afterPath="$PROJECT_DIR$/hooks/features/use-documents.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/api.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/formatter.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/formatter.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/types/document.ts" beforeDir="false" afterPath="$PROJECT_DIR$/types/document.ts" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="DBNavigator.Project.Workspace.Settings">
+    <assistant-settings>
+      <credential-settings>
+        <credentials />
+      </credential-settings>
+      <profile-settings>
+        <profiles />
+      </profile-settings>
+      <mcp-server-settings>
+        <workspace-integration value="false" />
+        <mcp-servers />
+        <mcp-tool-approvals />
+      </mcp-server-settings>
+    </assistant-settings>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "bornbylove"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/olabisi09/legalconnect-client.git",
+    "accountId": "82a8a812-ca7d-41cd-bed6-10d6d2bf81ca"
+  }
+}]]></component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0000095280829138" />
+      <entry key="MS500" value="1.277701514066484" />
+      <entry key="S2" value="4.865772277460309" />
+      <entry key="S5" value="10.506758687651716" />
+      <entry key="S10" value="15.23415060983047" />
+      <entry key="S30" value="20.417309655030525" />
+      <entry key="S60" value="22.106997106828796" />
+      <entry key="M2" value="23.02635026459522" />
+      <entry key="M5" value="23.603832736032384" />
+      <entry key="M10" value="23.835112961677748" />
+      <entry key="M15" value="24.183182151930094" />
+      <entry key="M30" value="27.18240085849333" />
+      <entry key="H1" value="37.363949998169275" />
+      <entry key="H2" value="58.900094626850944" />
+      <entry key="H4" value="91.89777617792262" />
+      <entry key="D1" value="214.0245545494866" />
+      <entry key="W1" value="343.3599355642106" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.965945151317025" />
+      <entry key="MS500" value="1.2661206567854506" />
+      <entry key="S2" value="4.8443220836301295" />
+      <entry key="S5" value="10.477813936704436" />
+      <entry key="S10" value="15.203326193078642" />
+      <entry key="S30" value="20.398275280459213" />
+      <entry key="S60" value="22.09576115005878" />
+      <entry key="M2" value="23.020236460535276" />
+      <entry key="M5" value="23.601258676773686" />
+      <entry key="M10" value="23.833802804909457" />
+      <entry key="M15" value="24.18229898105454" />
+      <entry key="M30" value="27.181931874596607" />
+      <entry key="H1" value="37.363671390091696" />
+      <entry key="H2" value="58.89991080718114" />
+      <entry key="H4" value="91.89765023981822" />
+      <entry key="D1" value="214.02451000767812" />
+      <entry key="W1" value="343.35992524869806" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 3,
+  "fromUser": false
+}]]></component>
+  <component name="ProjectId" id="3N6k3OncwdMMC78R2cFgQhP5VCs" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "falodun__ebenezer__dev",
+    "js.debugger.nextJs.config.created.client": "true",
+    "js.debugger.nextJs.config.created.server": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/Users/Ebenz/Documents/Ebenz_Project/legalconnect-client",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "show.migrate.to.gradle.popup": "false",
+    "ts.external.directory.path": "/Users/Ebenz/Documents/Ebenz_Project/legalconnect-client/node_modules/typescript/lib"
+  }
+}]]></component>
+  <component name="RunManager" selected="npm.Next.js: server-side">
+    <configuration name="Next.js: debug client-side" type="JavascriptDebugType" uri="http://localhost:3000/">
+      <method v="2" />
+    </configuration>
+    <configuration name="Next.js: server-side" type="js.build_tools.npm">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="dev" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10315.125" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10315.125" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="0280ab39-97aa-4df1-80df-7b3a0371a7df" name="Changes" comment="" />
+      <created>1796574705370</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796574705370</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning." />
+    <option name="LAST_COMMIT_MESSAGE" value="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning." />
+  </component>
+</project>

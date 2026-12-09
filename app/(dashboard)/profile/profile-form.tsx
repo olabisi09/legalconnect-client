@@ -27,6 +27,8 @@ import { useAuthStore } from "@/store/auth-store";
 import { capitalize, getInitials } from "@/lib/utils";
 import type { ClientProfile } from "@/types/profile";
 import { ChangePasswordCard } from "./change-password";
+import { NotificationChoicesCard } from "./notification-choices";
+import { SessionsCard } from "./sessions";
 
 // Limits mirror the backend's column sizes.
 const profileSchema = z.object({
@@ -239,6 +241,8 @@ export function ProfileForm() {
       </DashboardCard>
 
       <ChangePasswordCard />
+      <NotificationChoicesCard />
+      <SessionsCard />
     </div>
   );
 }

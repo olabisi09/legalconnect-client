@@ -1,5 +1,11 @@
 import { ApiResponse, PagedResponse } from "@/types/shared";
-import { Notification } from "@/types/notification";
+import type {
+  Notification,
+  NotificationPreferences,
+  NotificationPreferencesPatch,
+  NotificationTypeInfo,
+} from "@/types/notification";
+import type { ClientSession } from "@/types/session";
 import { apiClient, toPage, unwrap } from "./api-client";
 import type { PayLinkKind, PayLinkPayment, PayLinkView } from "@/types/pay";
 import type {
@@ -133,6 +139,32 @@ export const notificationAPI = {
   markAllAsRead: async () =>
     await apiClient
       .post<ApiResponse<{ message: string }>>(`/client/notifications/read-all`)
+      .then(unwrap),
+  types: async () =>
+    await apiClient
+      .get<ApiResponse<NotificationTypeInfo[]>>("/client/notification-preferences/types")
+      .then(unwrap),
+  preferences: async () =>
+    await apiClient
+      .get<ApiResponse<NotificationPreferences>>("/client/notification-preferences")
+      .then(unwrap),
+  /** Sends only what changed; the backend keeps the rest. */
+  updatePreferences: async (patch: NotificationPreferencesPatch) =>
+    await apiClient
+      .patch<ApiResponse<NotificationPreferences>>("/client/notification-preferences", patch)
+      .then(unwrap),
+};
+
+/** The devices the client is signed in on. */
+export const sessionAPI = {
+  list: async () =>
+    await apiClient.get<ApiResponse<ClientSession[]>>("/client/auth/sessions").then(unwrap),
+  signOut: async (id: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/client/auth/sessions/${id}`).then(unwrap),
+  /** Signs out every other device; this one stays signed in. */
+  signOutOthers: async () =>
+    await apiClient
+      .post<ApiResponse<{ signedOut: number }>>("/client/auth/sessions/revoke-others")
       .then(unwrap),
 };
 

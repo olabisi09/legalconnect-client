@@ -9,3 +9,29 @@ export interface Notification {
   readAt: string;
   createdAt: string;
 }
+
+export interface NotificationTypeInfo {
+  type: string;
+  label: string;
+  group: string;
+  /** False for notices that always go out, such as new invoices. */
+  canTurnOff: boolean;
+}
+
+export interface NotificationChannels {
+  email: boolean;
+  inApp: boolean;
+}
+
+export interface NotificationPreferences {
+  userId: string;
+  emailNotifications: boolean;
+  inAppNotifications: boolean;
+  types: Record<string, NotificationChannels>;
+}
+
+export interface NotificationPreferencesPatch {
+  emailNotifications?: boolean;
+  inAppNotifications?: boolean;
+  types?: Record<string, Partial<NotificationChannels>>;
+}

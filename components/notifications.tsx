@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Popover,
   PopoverTrigger,
@@ -25,6 +27,20 @@ import { AppEmpty } from "@/components/app-empty";
 import { RiInformationLine } from "@remixicon/react";
 import type { Notification } from "@/types/notification";
 import { formatRelativeTime } from "@/lib/formatter";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+/** Where a notice takes the client when they open it, if anywhere. */
+function notificationHref(n: Notification): string | null {
+  switch (n.resourceType) {
+    case "INVOICE":
+      return n.resourceId ? `/invoices/${n.resourceId}` : "/invoices";
+    case "TRUST_FUNDING_REQUEST":
+      return "/trust";
+    default:
+      return null;
+  }
+}
 
 export function Notifications() {
   const { data, isLoading } = useNotifications();
@@ -32,11 +48,13 @@ export function Notifications() {
   const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();
 
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
   const notifications = data?.data ?? [];
   const unreadCount = unreadCountData ?? 0;
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className="relative"
         render={<Button variant="outline" size="icon" />}
@@ -90,6 +108,11 @@ export function Notifications() {
                   notification={notification}
                   onClick={() => {
                     if (!notification.read) markAsRead.mutate(notification.id);
+                    const href = notificationHref(notification);
+                    if (href) {
+                      setOpen(false);
+                      router.push(href);
+                    }
                   }}
                 />
               ))}

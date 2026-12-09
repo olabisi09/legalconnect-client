@@ -1,9 +1,13 @@
 /** Shared locale for dashboard (charts, KPIs, tables). */
 export const DASHBOARD_LOCALE = "en-NG";
 
-/** Noon anchor avoids off-by-one labels around timezone boundaries for ISO date strings. */
+/**
+ * A date-only value ("2026-12-12") is anchored at local noon so it never shifts a day.
+ * A date-time ("2026-12-12T22:30:00Z", always UTC) is read as the instant it is, so a
+ * late-evening item shows on the viewer's own day rather than the UTC one.
+ */
 export function parseIsoCalendarDate(isoDate: string): Date {
-  return new Date(`${isoDate}T12:00:00`);
+  return isoDate.length > 10 ? new Date(isoDate) : new Date(`${isoDate}T12:00:00`);
 }
 
 export type DashboardDateStyle = "month" | "day-month" | "full";
@@ -135,6 +139,11 @@ export function formatFullCurrency(value: number) {
     maximumFractionDigits: 2,
     style: "currency",
   }).format(value);
+}
+
+/** A date-only value or a date-time, as a date on the viewer's own calendar. */
+export function formatCalendarDate(isoDate: string | null | undefined) {
+  return isoDate ? formatDate(isoDate) : "—";
 }
 
 export function formatCompactNumber(value: number) {

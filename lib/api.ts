@@ -24,7 +24,18 @@ import {
   ClientCaseDetail,
   ClientCaseSummary,
 } from "@/types/case";
-import { ClientDocument, DocumentListParams } from "@/types/document";
+import {
+  ClientDocument,
+  DocumentListParams,
+  UploadDocumentPayload,
+  UploadRules,
+} from "@/types/document";
+import type {
+  ClientMessage,
+  ClientMessageCursor,
+  ClientMessagePage,
+  UnreadMessages,
+} from "@/types/message";
 import { CalendarEvent, CalendarParams } from "@/types/calendar";
 import { getFileNameFromContentDispositionHeader } from "./download";
 import {
@@ -218,14 +229,30 @@ export const documentsAPI = {
       .get<ApiResponse<ClientDocument>>(`/client/documents/${documentId}`)
       .then(unwrap),
 
+  uploadRules: async () =>
+    await apiClient
+      .get<ApiResponse<UploadRules>>("/client/documents/upload-rules")
+      .then(unwrap),
+
+  /** Waits for the firm's review (reviewStatus PENDING_REVIEW). */
+  upload: async ({ caseId, file, title, description }: UploadDocumentPayload) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (title) form.append("title", title);
+    if (description) form.append("description", description);
+    return await apiClient
+      .post<ApiResponse<ClientDocument>>(`/client/cases/${caseId}/documents`, form)
+      .then(unwrap);
+  },
+
   /** Raw file stream, not JSON. Falls back to the stored name if the header has none. */
-  download: async (document: Pick<ClientDocument, "id" | "fileName">) => {
+  download: async (document: Pick<ClientDocument, "id" | "name">) => {
     const response = await apiClient.get<Blob>(
       `/client/documents/${document.id}/download`,
       { responseType: "blob" },
     );
 
-    let fileName = document.fileName;
+    let fileName = document.name;
     try {
       fileName = getFileNameFromContentDispositionHeader(
         response.headers["content-disposition"] ?? null,
@@ -238,11 +265,62 @@ export const documentsAPI = {
   },
 };
 
-export const calendarAPI = {
-  getEvents: async (params: CalendarParams = {}) =>
+export const messagesAPI = {
+  /** Oldest first: the latest 30 with no cursor; ?before= pages back, ?after= gets newer ones. */
+  list: async (caseId: string, cursor: ClientMessageCursor = {}) =>
     await apiClient
-      .get<ApiResponse<CalendarEvent[]>>("/client/calendar/events", { params })
+      .get<ApiResponse<ClientMessagePage>>(`/client/cases/${caseId}/messages`, {
+        params: { ...cursor, size: 30 },
+      })
       .then(unwrap),
+  send: async ({
+    caseId,
+    ...payload
+  }: {
+    caseId: string;
+    body: string;
+    attachmentIds?: string[];
+  }) =>
+    await apiClient
+      .post<ApiResponse<ClientMessage>>(`/client/cases/${caseId}/messages`, payload)
+      .then(unwrap),
+  markRead: async (id: string) => {
+    await apiClient.post(`/client/messages/${id}/read`);
+  },
+  unreadCount: async () =>
+    await apiClient
+      .get<ApiResponse<UnreadMessages>>("/client/messages/unread-count")
+      .then(unwrap),
+};
+
+/** What GET /client/calendar/events sends: one row per hearing or event, with a single date. */
+type CalendarEventRow = {
+  id: string;
+  title: string;
+  type: string;
+  date: string;
+  location?: string | null;
+  caseId?: string | null;
+  caseName?: string | null;
+  status?: string | null;
+};
+
+export const calendarAPI = {
+  getEvents: async (params: CalendarParams = {}): Promise<CalendarEvent[]> => {
+    const rows = await apiClient
+      .get<ApiResponse<CalendarEventRow[]>>("/client/calendar/events", { params })
+      .then(unwrap);
+    return (rows ?? []).map((r) => ({
+      id: r.id,
+      title: r.title,
+      eventType: (r.type || "OTHER") as CalendarEvent["eventType"],
+      startTime: r.date,
+      location: r.location,
+      caseId: r.caseId,
+      caseName: r.caseName,
+      status: r.status,
+    }));
+  },
 };
 
 export const profileAPI = {
@@ -336,6 +414,14 @@ export const billingAPI = {
         responseType: "blob",
       }),
       `${invoice.invoiceNumber}.pdf`,
+    ),
+  /** The receipt for a payment on one of the client's cases (404 otherwise). */
+  downloadReceipt: async (paymentId: string) =>
+    fileOf(
+      await apiClient.get<Blob>(`/client/payments/${paymentId}/receipt`, {
+        responseType: "blob",
+      }),
+      "receipt.pdf",
     ),
   /** Starts a checkout for what's still owed; the same idempotencyKey never charges twice. */
   pay: async ({

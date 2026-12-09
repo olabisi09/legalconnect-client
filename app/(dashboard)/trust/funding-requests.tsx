@@ -155,8 +155,8 @@ function RequestRow({
       <div className="min-w-0">
         <p className="text-[13px] font-medium text-foreground">{r.purpose}</p>
         <p className="mt-0.5 font-plexmono text-[10.5px] text-muted-foreground">
-          Requested {formatDate(r.requestedAt.slice(0, 10))}
-          {r.paidAt ? ` · paid ${formatDate(r.paidAt.slice(0, 10))}` : ""}
+          Requested {formatDate(r.requestedAt)}
+          {r.paidAt ? ` · paid ${formatDate(r.paidAt)}` : ""}
         </p>
         {r.holdCondition ? (
           <p className="mt-1.5 text-xs text-muted-foreground">

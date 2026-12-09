@@ -41,6 +41,7 @@ import { getInitials } from "@/lib/utils";
 import { P, Permission } from "@/lib/permissions";
 import { usePermission } from "@/hooks/use-permission";
 import { Suspense } from "react";
+import { useUnreadMessages } from "@/hooks/features/use-messages";
 
 interface NavItem {
   title: string;
@@ -87,6 +88,8 @@ function NavGroup({
   pathname: string;
 }) {
   const { has } = usePermission();
+  // Unread firm messages, shown on Cases.
+  const unread = useUnreadMessages().data?.total ?? 0;
   return (
     <SidebarGroup>
       <SidebarGroupLabel className="font-plexmono text-[10px] tracking-widest text-sidebar-foreground/45">
@@ -103,6 +106,14 @@ function NavGroup({
                   <Link href={item.href}>
                     <item.icon />
                     <span>{item.title}</span>
+                    {item.href === "/cases" && unread > 0 ? (
+                      <span
+                        className="ml-auto rounded-full bg-primary px-1.5 font-plexmono text-[10px] leading-4 text-primary-foreground"
+                        aria-label={`${unread} unread message${unread === 1 ? "" : "s"}`}
+                      >
+                        {unread}
+                      </span>
+                    ) : null}
                   </Link>
                 }
               />

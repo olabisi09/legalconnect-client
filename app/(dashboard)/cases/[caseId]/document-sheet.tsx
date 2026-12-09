@@ -11,10 +11,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDocument } from "@/hooks/features/use-documents";
 import { formatBytes, formatDateString } from "@/lib/formatter";
-import { formatEnum } from "@/lib/utils";
 import { DashboardError } from "../../dashboard/dashboard-error";
 import { DocumentFileIcon } from "./document-file-icon";
 import { DownloadButton } from "./download-button";
+import { ReviewStatusBadge } from "./review-status";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -57,18 +57,31 @@ export function DocumentSheet({
             <SheetHeader>
               <span className="flex h-10 w-10 items-center justify-center rounded-[3px] border border-border bg-lc-paper-warm text-lc-slate">
                 <DocumentFileIcon
-                  fileName={data.fileName}
+                  fileName={data.name}
                   fileType={data.fileType}
                   className="size-5"
                 />
               </span>
               <SheetTitle className="break-all font-newsreader text-lg font-medium">
-                {data.fileName}
+                {data.name}
               </SheetTitle>
               {data.description && (
                 <SheetDescription>{data.description}</SheetDescription>
               )}
             </SheetHeader>
+
+            {data.source === "CLIENT" ? (
+              <div className="mx-4 space-y-1.5 rounded-[3px] border border-border p-3 text-[12.5px]">
+                <p className="text-muted-foreground">You uploaded this document.</p>
+                <ReviewStatusBadge status={data.reviewStatus} />
+                {data.reviewStatus === "REJECTED" && data.reviewReason ? (
+                  <p className="text-foreground">
+                    <span className="text-muted-foreground">Your law firm said: </span>
+                    {data.reviewReason}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <dl className="px-4">
               <Row label="Type" value={data.fileType || "—"} />
@@ -76,9 +89,8 @@ export function DocumentSheet({
                 label="Size"
                 value={data.fileSize ? formatBytes(data.fileSize) : "—"}
               />
-              <Row label="Status" value={formatEnum(data.status)} />
-              {data.currentVersionNumber != null && (
-                <Row label="Version" value={`v${data.currentVersionNumber}`} />
+              {data.version != null && (
+                <Row label="Version" value={`v${data.version}`} />
               )}
               {data.createdAt && (
                 <Row label="Added" value={formatDateString(data.createdAt)} />
@@ -89,7 +101,13 @@ export function DocumentSheet({
             </dl>
 
             <SheetFooter>
-              <DownloadButton document={data} label="Download" />
+              {data.downloadAvailable === false ? (
+                <p className="text-xs text-muted-foreground">
+                  This file isn&apos;t available to download yet.
+                </p>
+              ) : (
+                <DownloadButton document={data} label="Download" />
+              )}
             </SheetFooter>
           </>
         )}

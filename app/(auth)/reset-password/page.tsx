@@ -39,6 +39,8 @@ function ResetPasswordForm() {
   const [isDone, setIsDone] = useState(false);
 
   const token = searchParams.get("token") ?? "";
+  const firm = searchParams.get("firm");
+  const loginHref = firm ? `/login?firm=${encodeURIComponent(firm)}` : "/login";
 
   const form = useForm<ResetValues>({
     defaultValues: { password: "", confirmPassword: "" },
@@ -52,7 +54,7 @@ function ResetPasswordForm() {
 
   const signInLink = (
     <Link
-      href="/login"
+      href={loginHref}
       className="font-medium text-lc-ink underline underline-offset-2"
     >
       Back to sign in

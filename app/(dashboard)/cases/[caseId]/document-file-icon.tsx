@@ -25,11 +25,11 @@ export function DocumentFileIcon({
   fileType,
   className,
 }: {
-  fileName: string;
+  fileName?: string | null;
   fileType?: string | null;
   className?: string;
 }) {
-  const hint = `${fileType ?? ""} ${fileName.split(".").pop() ?? ""}`.toLowerCase();
+  const hint = `${fileType ?? ""} ${fileName?.split(".").pop() ?? ""}`.toLowerCase();
   const Icon = ICONS.find(([pattern]) => pattern.test(hint))?.[1] ?? RiFileLine;
   return <Icon className={className} />;
 }

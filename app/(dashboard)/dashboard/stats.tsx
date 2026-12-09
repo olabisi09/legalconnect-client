@@ -114,7 +114,7 @@ export function DashboardStats() {
     },
     {
       label: "Outstanding balance",
-      value: formatMoney(billing?.totalOutstanding ?? data.totalOutstanding, null),
+      value: formatMoney(billing?.totalOutstanding ?? data.totalOutstanding, data.currency),
       hint: billing?.unpaidInvoiceCount
         ? `${formatInteger(billing.unpaidInvoiceCount)} unpaid invoice${billing.unpaidInvoiceCount === 1 ? "" : "s"}${billing.onlinePaymentAvailable === false ? "" : " · view and pay"}`
         : (billing?.totalOutstanding ?? data.totalOutstanding) > 0

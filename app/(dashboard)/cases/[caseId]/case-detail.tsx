@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { RiArrowLeftSLine } from "@remixicon/react";
 
 import { CardContent } from "@/components/ui/card";
@@ -18,6 +19,10 @@ import { CaseDeadlines } from "./case-deadlines";
 import { CaseTimeline } from "./case-timeline";
 import { CaseDocuments } from "./case-documents";
 import { InvoicesTable } from "../../invoices/invoices-table";
+import { CaseMessages } from "./case-messages";
+import { useUnreadMessages } from "@/hooks/features/use-messages";
+
+const CASE_TABS = ["overview", "timeline", "messages", "documents", "invoices"];
 
 function BackToCases() {
   return (
@@ -63,8 +68,11 @@ export function CaseDetail({
   params: Promise<{ caseId: string }>;
 }) {
   const { caseId } = use(params);
+  const requestedTab = useSearchParams().get("tab");
+  const tab = requestedTab && CASE_TABS.includes(requestedTab) ? requestedTab : "overview";
   const { data, isLoading, isError, error, refetch } = useCase(caseId);
   const removed = useRedirectIfRemovedFromCase(error);
+  const unread = useUnreadMessages().data?.byCase?.[caseId] ?? 0;
 
   if (isLoading || removed) return <CaseDetailSkeleton />;
 
@@ -80,6 +88,8 @@ export function CaseDetail({
       </div>
     );
   }
+
+  const caseClosed = data.status === "CLOSED" || !!data.closedAt;
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,7 +118,7 @@ export function CaseDetail({
             <Fact label="Practice area" value={formatEnum(data.practiceArea)} />
             <Fact
               label="Opened"
-              value={data.openedAt ? formatDate(data.openedAt.slice(0, 10)) : "—"}
+              value={data.openedAt ? formatDate(data.openedAt) : "—"}
             />
           </dl>
 
@@ -120,10 +130,19 @@ export function CaseDetail({
         </CardContent>
       </DashboardCard>
 
-      <Tabs defaultValue="overview">
+      {/* Notices link here with ?tab=documents etc.; the key lets a new link switch tabs. */}
+      <Tabs key={tab} defaultValue={tab}>
         <TabsList variant="line">
           <TabsTrigger value="overview">Deadlines</TabsTrigger>
           <TabsTrigger value="timeline">Court updates</TabsTrigger>
+          <TabsTrigger value="messages">
+            Messages
+            {unread > 0 ? (
+              <span className="ml-1 rounded-full bg-primary px-1.5 font-plexmono text-[10px] leading-4 text-primary-foreground">
+                {unread}
+              </span>
+            ) : null}
+          </TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
         </TabsList>
@@ -133,8 +152,11 @@ export function CaseDetail({
         <TabsContent value="timeline">
           <CaseTimeline caseId={caseId} />
         </TabsContent>
+        <TabsContent value="messages">
+          <CaseMessages caseId={caseId} caseClosed={caseClosed} />
+        </TabsContent>
         <TabsContent value="documents">
-          <CaseDocuments caseId={caseId} />
+          <CaseDocuments caseId={caseId} caseClosed={caseClosed} />
         </TabsContent>
         <TabsContent value="invoices">
           <DashboardCard>

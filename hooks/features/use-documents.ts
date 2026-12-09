@@ -5,6 +5,7 @@ import {
   keepPreviousData,
   useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 
 const DOCUMENTS_QUERY_KEY = "documents";
@@ -32,5 +33,24 @@ export const useDownloadDocument = () => {
   return useMutation({
     mutationFn: documentsAPI.download,
     onSuccess: ({ blob, fileName }) => downloadDocumentFile(blob, fileName),
+  });
+};
+
+export const useUploadRules = (enabled = true) =>
+  useQuery({
+    queryKey: [DOCUMENTS_QUERY_KEY, "upload-rules"],
+    queryFn: documentsAPI.uploadRules,
+    enabled,
+    staleTime: 60 * 60_000,
+  });
+
+export const useUploadDocument = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: documentsAPI.upload,
+    // Errors show in the upload dialog.
+    onError: () => {},
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [DOCUMENTS_QUERY_KEY] }),
   });
 };

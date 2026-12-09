@@ -29,8 +29,20 @@ import { DashboardError } from "../../dashboard/dashboard-error";
 import { DocumentFileIcon } from "./document-file-icon";
 import { DocumentSheet } from "./document-sheet";
 import { DownloadButton } from "./download-button";
+import { ReviewStatusBadge } from "./review-status";
+import { UploadDocumentButton } from "./upload-document";
+import { useAuthStore } from "@/store/auth-store";
 
-export function CaseDocuments({ caseId }: { caseId: string }) {
+export function CaseDocuments({
+  caseId,
+  caseClosed,
+}: {
+  caseId: string;
+  caseClosed: boolean;
+}) {
+  // Viewers read only; a closed case takes no new documents.
+  const canUpload =
+    useAuthStore((s) => s.user?.role) !== "VIEWER" && !caseClosed;
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -47,20 +59,23 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
   return (
     <DashboardCard>
       <CardContent className="flex flex-col gap-4">
-        <InputGroup className="sm:max-w-xs">
-          <InputGroupAddon>
-            <RiSearchLine />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-            placeholder="Search documents"
-            aria-label="Search documents"
-          />
-        </InputGroup>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <InputGroup className="sm:max-w-xs">
+            <InputGroupAddon>
+              <RiSearchLine />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+              placeholder="Search documents"
+              aria-label="Search documents"
+            />
+          </InputGroup>
+          {canUpload ? <UploadDocumentButton caseId={caseId} /> : null}
+        </div>
 
         {isLoading ? (
           <div className="space-y-2">
@@ -79,9 +94,7 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden sm:table-cell">Size</TableHead>
-                  <TableHead className="hidden md:table-cell">
-                    Updated
-                  </TableHead>
+                  <TableHead className="hidden md:table-cell">Added</TableHead>
                   <TableHead className="w-10">
                     <span className="sr-only">Download</span>
                   </TableHead>
@@ -98,20 +111,25 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
                       >
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-border bg-lc-paper-warm text-lc-slate">
                           <DocumentFileIcon
-                            fileName={doc.fileName}
+                            fileName={doc.name}
                             fileType={doc.fileType}
                             className="size-4"
                           />
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate text-[13px] font-medium text-foreground hover:underline">
-                            {doc.fileName}
+                            {doc.name}
                           </span>
-                          {doc.description && (
+                          {doc.source === "CLIENT" ? (
+                            <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                              Uploaded by you
+                              <ReviewStatusBadge status={doc.reviewStatus} />
+                            </span>
+                          ) : doc.description ? (
                             <span className="block truncate text-[11.5px] text-muted-foreground">
                               {doc.description}
                             </span>
-                          )}
+                          ) : null}
                         </span>
                       </button>
                     </TableCell>
@@ -119,9 +137,9 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
                       {doc.fileSize ? formatBytes(doc.fileSize) : "—"}
                     </TableCell>
                     <TableCell className="hidden font-plexmono text-[11px] text-muted-foreground md:table-cell">
-                      {doc.updatedAt || doc.createdAt
+                      {doc.sharedAt || doc.updatedAt || doc.createdAt
                         ? formatDate(
-                            (doc.updatedAt ?? doc.createdAt)!.slice(0, 10),
+                            (doc.sharedAt ?? doc.updatedAt ?? doc.createdAt)!,
                           )
                         : "—"}
                     </TableCell>
@@ -147,11 +165,13 @@ export function CaseDocuments({ caseId }: { caseId: string }) {
         ) : (
           <div className="py-8">
             <AppEmpty
-              title={debouncedSearch ? "No matching documents" : "No documents yet"}
+              title={
+                debouncedSearch ? "No matching documents" : "No documents yet"
+              }
               description={
                 debouncedSearch
                   ? "Try a different search."
-                  : "Documents your law firm shares with you on this case will show up here."
+                  : "Documents your law firm shares with you on this case, and any you upload, show up here."
               }
               icon={<RiFolderOpenLine />}
             />

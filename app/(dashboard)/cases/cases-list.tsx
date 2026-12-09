@@ -1,5 +1,6 @@
 "use client";
 
+import { useUnreadMessages } from "@/hooks/features/use-messages";
 import { useState } from "react";
 import Link from "next/link";
 import { RiArrowRightSLine, RiBriefcase4Line } from "@remixicon/react";
@@ -33,6 +34,7 @@ const DEFAULT_PAGE_SIZE = 20;
 export function CasesList() {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
+  const { data: unread } = useUnreadMessages();
   const { data, isLoading, isError, error, refetch } = useCases({
     page,
     size,
@@ -83,6 +85,12 @@ export function CasesList() {
                       </Link>
                       <p className="font-plexmono text-[10.5px] text-muted-foreground">
                         {c.caseNumber}
+                        {unread?.byCase?.[c.id] ? (
+                          <span className="ml-2 font-sans font-medium text-primary">
+                            {unread.byCase[c.id]} new message
+                            {unread.byCase[c.id] === 1 ? "" : "s"}
+                          </span>
+                        ) : null}
                       </p>
                     </TableCell>
                     <TableCell>
@@ -92,7 +100,7 @@ export function CasesList() {
                       {formatEnum(c.stage)}
                     </TableCell>
                     <TableCell className="hidden font-plexmono text-[11px] text-muted-foreground md:table-cell">
-                      {c.openedAt ? formatDate(c.openedAt.slice(0, 10)) : "—"}
+                      {c.openedAt ? formatDate(c.openedAt) : "—"}
                     </TableCell>
                     <TableCell>
                       <RiArrowRightSLine className="size-4 text-muted-foreground" />

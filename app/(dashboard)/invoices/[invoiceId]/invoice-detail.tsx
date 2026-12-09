@@ -219,10 +219,10 @@ export function InvoiceDetail({ params }: { params: Promise<{ invoiceId: string 
           ) : null}
 
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Fact label="Sent" value={inv.sentAt ? formatDate(inv.sentAt.slice(0, 10)) : "—"} />
+            <Fact label="Sent" value={inv.sentAt ? formatDate(inv.sentAt) : "—"} />
             <Fact label="Due" value={inv.dueDate ? formatDate(inv.dueDate) : "—"} />
             <Fact label="Period" value={period} />
-            <Fact label="Paid" value={inv.paidAt ? formatDate(inv.paidAt.slice(0, 10)) : "—"} />
+            <Fact label="Paid" value={inv.paidAt ? formatDate(inv.paidAt) : "—"} />
           </dl>
 
           <div className="grid gap-6 lg:grid-cols-[1fr_280px]">

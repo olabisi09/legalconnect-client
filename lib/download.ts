@@ -5,7 +5,18 @@ export function getFileNameFromContentDispositionHeader(
     return "downloaded_file"; // Default filename if header is missing
   }
 
-  const fileNameMatch = header.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+  // Prefer the RFC 5987 form (filename*=UTF-8''name): some responses put an encoded
+  // word like "=?UTF-8?Q?name?=" in the plain filename, which would be saved as is.
+  const extended = header.match(/filename\*\s*=\s*([^']*)''([^;\n]+)/i);
+  if (extended) {
+    try {
+      return decodeURIComponent(extended[2].trim().replace(/['"]/g, ""));
+    } catch {
+      // Malformed escape; fall back to the plain filename.
+    }
+  }
+
+  const fileNameMatch = header.match(/filename[^;=\n*]*=((['"]).*?\2|[^;\n]*)/);
   if (!fileNameMatch || fileNameMatch.length < 2) {
     throw new Error("Filename not found in Content-Disposition header.");
   }

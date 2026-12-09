@@ -55,6 +55,8 @@ function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [firms, setFirms] = useState<FirmOption[] | null>(null);
   const [selectedFirm, setSelectedFirm] = useState<string | null>(null);
+  // Reset-password links name the firm, so someone in several firms isn't asked to pick again.
+  const linkedFirm = searchParams.get("firm") ?? undefined;
 
   const form = useForm<LoginValues>({
     defaultValues: {
@@ -173,7 +175,7 @@ function LoginForm() {
     >
       <FormProvider {...form}>
         <form
-          onSubmit={handleSubmit((values) => signIn(values))}
+          onSubmit={handleSubmit((values) => signIn(values, linkedFirm))}
           className="space-y-5"
         >
           <div className="space-y-4">

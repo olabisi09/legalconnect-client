@@ -21,6 +21,11 @@ function Outstanding() {
           ? `owed across ${data.unpaidInvoiceCount} unpaid invoice${data.unpaidInvoiceCount === 1 ? "" : "s"}`
           : "Nothing owed. You're all paid up."}
       </span>
+      {data.unpaidInvoiceCount && data.onlinePaymentAvailable === false ? (
+        <span className="w-full text-xs text-muted-foreground">
+          Your firm doesn&apos;t take online payments yet; contact them to pay.
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -3,13 +3,19 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
-import { RiArrowLeftSLine, RiDownload2Line, RiErrorWarningLine } from "@remixicon/react";
+import { RiArrowLeftSLine, RiDownload2Line, RiInformationLine } from "@remixicon/react";
 
 import { CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AppButton } from "@/components/app-button";
 import { DashboardCard } from "@/components/dashboard-card";
-import { Notice, PaymentResult } from "@/components/payment-notice";
+import {
+  Notice,
+  PayError,
+  PaymentResult,
+  toPayIssue,
+  type PayIssue,
+} from "@/components/payment-notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -84,14 +90,15 @@ function Total({ label, value, strong }: { label: string; value: string; strong?
 /** Pay what's still owed: Credo checkout, then back here to confirm. */
 function PayPanel({ invoice }: { invoice: ClientInvoiceDetail }) {
   const refresh = useRefreshBilling();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PayIssue | null>(null);
   const scope = `invoice:${invoice.id}`;
-  const payable = invoice.amountDue > 0 && PAYABLE_STATUSES.includes(invoice.status);
+  const owed = invoice.amountDue > 0 && PAYABLE_STATUSES.includes(invoice.status);
+  const online = invoice.onlinePaymentAvailable !== false;
 
   const confirm = useMutation({
     mutationFn: (reference: string) => billingAPI.confirm({ id: invoice.id, reference }),
     onSuccess: () => refresh(),
-    onError: (e) => setError(normalizeApiError(e).message),
+    onError: (e) => setError(toPayIssue(e)),
   });
   const pay = useMutation({
     mutationFn: (fresh: boolean) =>
@@ -102,9 +109,17 @@ function PayPanel({ invoice }: { invoice: ClientInvoiceDetail }) {
       }),
     onSuccess: (payment) => {
       if (payment.checkoutUrl) window.location.assign(payment.checkoutUrl);
-      else setError(payment.errorMessage ?? "The payment couldn't be started. Please try again.");
+      else
+        setError({
+          message: payment.errorMessage ?? "The payment couldn't be started. Please try again.",
+          errorCode: null,
+        });
     },
-    onError: (e) => setError(normalizeApiError(e).message),
+    onError: (e) => {
+      setError(toPayIssue(e));
+      // The firm stopped taking online payments: refresh so Pay goes away.
+      if (toPayIssue(e).errorCode === "ONLINE_PAYMENTS_UNAVAILABLE") refresh();
+    },
   });
   const start = (fresh: boolean) => {
     setError(null);
@@ -127,7 +142,14 @@ function PayPanel({ invoice }: { invoice: ClientInvoiceDetail }) {
     );
   }
 
-  if (!payable) return null;
+  if (!owed) return null;
+  if (!online) {
+    return (
+      <Notice tone="wait" icon={RiInformationLine} title="Online payment isn't available">
+        Your firm doesn&apos;t take online payments yet. Please contact them to pay this invoice.
+      </Notice>
+    );
+  }
   return (
     <div className="grid gap-2">
       <AppButton loading={pay.isPending} loadingText="Taking you to payment..." onClick={() => start(false)}>
@@ -136,11 +158,8 @@ function PayPanel({ invoice }: { invoice: ClientInvoiceDetail }) {
       <p className="text-xs text-muted-foreground">
         You&apos;ll pay securely on the payment provider&apos;s page, then come back here.
       </p>
-      {error ? (
-        <Notice tone="bad" icon={RiErrorWarningLine} title="The payment couldn't be started">
-          {error}
-        </Notice>
-      ) : null}
+      {/* Try again keeps the same payment key, so it can never charge twice. */}
+      <PayError issue={error} busy={pay.isPending} onRetry={() => start(false)} />
     </div>
   );
 }

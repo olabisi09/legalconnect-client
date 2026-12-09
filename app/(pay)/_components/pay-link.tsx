@@ -11,10 +11,15 @@ import {
   RiTimeLine,
 } from "@remixicon/react";
 import { AppButton } from "@/components/app-button";
-import { Notice, PaymentResult } from "@/components/payment-notice";
+import {
+  Notice,
+  PayError,
+  PaymentResult,
+  toPayIssue,
+  type PayIssue,
+} from "@/components/payment-notice";
 import { usePaymentReturn } from "@/hooks/use-payment-return";
 import { payLinkAPI } from "@/lib/api";
-import { normalizeApiError } from "@/lib/error";
 import { formatDateString, formatMoney } from "@/lib/formatter";
 import { paymentKey } from "@/lib/payments";
 import type { PayLinkKind, PayLinkView } from "@/types/pay";
@@ -56,7 +61,7 @@ function Summary({ kind, view }: { kind: PayLinkKind; view: PayLinkView }) {
 
 export function PayLink({ kind }: { kind: PayLinkKind }) {
   const { token } = useParams<{ token: string }>();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PayIssue | null>(null);
   const scope = `${kind}:${token}`;
 
   const { data: view, isLoading, error: viewError, refetch } = useQuery({
@@ -69,16 +74,20 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
   const confirm = useMutation({
     mutationFn: (reference: string) => payLinkAPI.confirm({ kind, token, reference }),
     onSuccess: () => refetch(),
-    onError: (e) => setError(normalizeApiError(e).message),
+    onError: (e) => setError(toPayIssue(e)),
   });
   const checkout = useMutation({
     mutationFn: (fresh: boolean) =>
       payLinkAPI.checkout({ kind, token, idempotencyKey: paymentKey(scope, fresh) }),
     onSuccess: (payment) => {
       if (payment.checkoutUrl) window.location.assign(payment.checkoutUrl);
-      else setError(payment.errorMessage ?? "The payment couldn't be started. Please try again.");
+      else
+        setError({
+          message: payment.errorMessage ?? "The payment couldn't be started. Please try again.",
+          errorCode: null,
+        });
     },
-    onError: (e) => setError(normalizeApiError(e).message),
+    onError: (e) => setError(toPayIssue(e)),
   });
 
   // Back from the provider: confirm once, with the reference it sent.
@@ -136,6 +145,12 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
           confirming={confirm.isPending}
           error={confirm.isError ? error : null}
           payee={view.firmName}
+          successText={
+            kind === "trust"
+              ? (amount) =>
+                  `${amount} was added to your client account with ${view.firmName ?? "your law firm"}.`
+              : undefined
+          }
           busy={confirm.isPending || checkout.isPending}
           onCheckAgain={() => confirm.mutate(reference)}
           onContinue={() => pay(false)}
@@ -184,10 +199,9 @@ export function PayLink({ kind }: { kind: PayLinkKind }) {
         </div>
       )}
 
-      {error && !confirm.isError ? (
-        <Notice tone="bad" icon={RiErrorWarningLine} title="Something went wrong">
-          {error}
-        </Notice>
+      {/* Try again keeps the same payment key, so it can never charge twice. */}
+      {!confirm.isError ? (
+        <PayError issue={error} busy={checkout.isPending} onRetry={() => pay(false)} />
       ) : null}
 
       {view.portalAvailable ? (

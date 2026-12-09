@@ -6,6 +6,8 @@ export interface BillingOverview {
   totalOutstanding: number;
   unpaidInvoiceCount: number;
   casesWithBalance: number;
+  /** Whether the firm takes online payments. */
+  onlinePaymentAvailable?: boolean | null;
 }
 
 /** Statuses a client can see (drafts and in-review invoices are never shown). */
@@ -67,6 +69,8 @@ export interface ClientInvoiceDetail extends ClientInvoice {
   notes: string | null;
   paidAt: string | null;
   sentAt: string | null;
+  /** Whether the firm takes online payments: Pay only when true and something is owed. */
+  onlinePaymentAvailable?: boolean | null;
 }
 
 export interface InvoiceListParams {
@@ -109,6 +113,8 @@ export interface ClientFundingRequest {
   status: "OPEN" | "PAID" | string;
   requestedAt: string;
   paidAt: string | null;
+  /** OPEN, and the firm takes trust payments online for this account: show Pay only then. */
+  payableOnline: boolean;
 }
 
 /** A started or confirmed payment (same shape for invoices and trust funding). */

@@ -116,7 +116,7 @@ export function DashboardStats() {
       label: "Outstanding balance",
       value: formatMoney(billing?.totalOutstanding ?? data.totalOutstanding, null),
       hint: billing?.unpaidInvoiceCount
-        ? `${formatInteger(billing.unpaidInvoiceCount)} unpaid invoice${billing.unpaidInvoiceCount === 1 ? "" : "s"} · view and pay`
+        ? `${formatInteger(billing.unpaidInvoiceCount)} unpaid invoice${billing.unpaidInvoiceCount === 1 ? "" : "s"}${billing.onlinePaymentAvailable === false ? "" : " · view and pay"}`
         : (billing?.totalOutstanding ?? data.totalOutstanding) > 0
           ? "Payment due"
           : "Account in good standing",

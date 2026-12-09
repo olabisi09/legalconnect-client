@@ -12,13 +12,10 @@ import { clearReturnReference, readReturnReference } from "@/lib/payments";
 export function usePaymentReturn({
   param,
   ready = true,
-  extraParams = [],
   onReturn,
 }: {
   param?: string | null;
   ready?: boolean;
-  /** Our own params on the callback URL (e.g. which request), also cleaned up. */
-  extraParams?: string[];
   onReturn: (reference: string, params: URLSearchParams) => void;
 }) {
   const search = useSearchParams();
@@ -30,7 +27,7 @@ export function usePaymentReturn({
   const handled = useRef(false);
   const handle = useEffectEvent(() => {
     if (!arrival.reference) return;
-    clearReturnReference(param, extraParams);
+    clearReturnReference();
     onReturn(arrival.reference, arrival.params);
   });
 

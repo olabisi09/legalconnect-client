@@ -7,13 +7,18 @@ import { CardContent, CardDescription, CardHeader, CardTitle } from "@/component
 import { AppButton } from "@/components/app-button";
 import { AppEmpty } from "@/components/app-empty";
 import { DashboardCard } from "@/components/dashboard-card";
-import { Notice, PaymentResult } from "@/components/payment-notice";
+import {
+  Notice,
+  PayError,
+  PaymentResult,
+  toPayIssue,
+  type PayIssue,
+} from "@/components/payment-notice";
 import { StatusBadge } from "@/components/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFundingRequests, useRefreshBilling } from "@/hooks/features/use-billing";
 import { usePaymentReturn } from "@/hooks/use-payment-return";
 import { trustAPI } from "@/lib/api";
-import { normalizeApiError } from "@/lib/error";
 import { formatDate, formatMoney } from "@/lib/formatter";
 import { callbackUrlFor, paymentKey } from "@/lib/payments";
 import type { ClientFundingRequest } from "@/types/billing";
@@ -25,7 +30,7 @@ const REQUEST_PARAM = "request";
 export function FundingRequests() {
   const { data, isLoading, isError, error, refetch } = useFundingRequests();
   const refresh = useRefreshBilling();
-  const [payError, setPayError] = useState<{ id: string; message: string } | null>(null);
+  const [payError, setPayError] = useState<{ id: string; issue: PayIssue } | null>(null);
   const [returned, setReturned] = useState<string | null>(null);
 
   const confirm = useMutation({
@@ -44,10 +49,18 @@ export function FundingRequests() {
       else
         setPayError({
           id,
-          message: payment.errorMessage ?? "The payment couldn't be started. Please try again.",
+          issue: {
+            message: payment.errorMessage ?? "The payment couldn't be started. Please try again.",
+            errorCode: null,
+          },
         });
     },
-    onError: (e, { id }) => setPayError({ id, message: normalizeApiError(e).message }),
+    onError: (e, { id }) => {
+      const issue = toPayIssue(e);
+      setPayError({ id, issue });
+      // The firm stopped taking this online: refresh so Pay goes away.
+      if (issue.errorCode === "ONLINE_PAYMENTS_UNAVAILABLE") refresh();
+    },
   });
   const start = (id: string, fresh: boolean) => {
     setPayError(null);
@@ -55,7 +68,6 @@ export function FundingRequests() {
   };
 
   const reference = usePaymentReturn({
-    extraParams: [REQUEST_PARAM],
     onReturn: (ref, params) => {
       const id = params.get(REQUEST_PARAM);
       setReturned(id);
@@ -82,8 +94,11 @@ export function FundingRequests() {
             <PaymentResult
               payment={confirm.data}
               confirming={confirm.isPending}
-              error={confirm.isError ? normalizeApiError(confirm.error).message : null}
+              error={confirm.isError ? toPayIssue(confirm.error) : null}
               busy={confirm.isPending || pay.isPending}
+              successText={(amount) =>
+                `${amount} was added to your client account, held by your firm for you.`
+              }
               onCheckAgain={() => confirm.mutate({ id: returned, reference })}
               onContinue={() => start(returned, false)}
               onRetry={() => start(returned, true)}
@@ -112,7 +127,7 @@ export function FundingRequests() {
                 key={r.id}
                 request={r}
                 paying={pay.isPending && pay.variables?.id === r.id}
-                error={payError?.id === r.id ? payError.message : null}
+                issue={payError?.id === r.id ? payError.issue : null}
                 onPay={() => start(r.id, false)}
               />
             ))}
@@ -126,12 +141,12 @@ export function FundingRequests() {
 function RequestRow({
   request: r,
   paying,
-  error,
+  issue,
   onPay,
 }: {
   request: ClientFundingRequest;
   paying: boolean;
-  error: string | null;
+  issue: PayIssue | null;
   onPay: () => void;
 }) {
   const isOpen = r.status === "OPEN";
@@ -148,14 +163,23 @@ function RequestRow({
             The firm will hold this money until: {r.holdCondition}
           </p>
         ) : null}
-        {error ? <p className="mt-1.5 text-xs text-lc-stamp">{error}</p> : null}
+        {isOpen && !r.payableOnline ? (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Your firm will tell you how to pay this.
+          </p>
+        ) : null}
+        {issue ? (
+          <div className="mt-2 max-w-md">
+            {/* Try again keeps the same payment key, so it can never charge twice. */}
+            <PayError issue={issue} busy={paying} onRetry={onPay} />
+          </div>
+        ) : null}
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
         <span className="font-plexmono text-[15px] font-semibold tabular-nums">
           {formatMoney(r.amount, r.currency)}
         </span>
-        {/* If the firm doesn't take this online, the pay call says so and we show it. */}
-        {isOpen ? (
+        {r.payableOnline ? (
           <>
             <AppButton size="sm" loading={paying} loadingText="Taking you to payment..." onClick={onPay}>
               Pay

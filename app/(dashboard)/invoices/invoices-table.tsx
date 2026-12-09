@@ -21,9 +21,9 @@ import { InvoiceStatus } from "./invoice-status";
 
 const FILTERS = [
   { value: "", label: "All" },
+  // UNPAID: sent, part paid and overdue together.
+  { value: "UNPAID", label: "Unpaid" },
   { value: "OVERDUE", label: "Overdue" },
-  { value: "SENT", label: "Unpaid" },
-  { value: "PARTIALLY_PAID", label: "Part paid" },
   { value: "PAID", label: "Paid" },
 ];
 

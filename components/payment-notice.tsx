@@ -8,7 +8,45 @@ import {
 } from "@remixicon/react";
 import { AppButton } from "@/components/app-button";
 import { formatMoney } from "@/lib/formatter";
+import { normalizeApiError } from "@/lib/error";
 import type { PayLinkPayment } from "@/types/pay";
+
+/** A payment call's failure: the backend's plain message, and its code when it sent one. */
+export type PayIssue = { message: string; errorCode: string | null };
+
+export const toPayIssue = (e: unknown): PayIssue => {
+  const { message, errorCode } = normalizeApiError(e);
+  return { message, errorCode };
+};
+
+/** Provider down (503): the same payment can safely be tried again. */
+export const canRetrySamePayment = (issue: PayIssue | null) =>
+  issue?.errorCode === "PAYMENT_PROVIDER_UNAVAILABLE";
+
+/** Why a payment couldn't start, with Try again when retrying can help. */
+export function PayError({
+  issue,
+  onRetry,
+  busy,
+}: {
+  issue: PayIssue | null;
+  onRetry: () => void;
+  busy?: boolean;
+}) {
+  if (!issue) return null;
+  return (
+    <div className="grid gap-2">
+      <Notice tone="bad" icon={RiErrorWarningLine} title="The payment couldn't be started">
+        {issue.message}
+      </Notice>
+      {canRetrySamePayment(issue) ? (
+        <AppButton variant="outline" loading={busy} loadingText="Trying again..." onClick={onRetry}>
+          Try again
+        </AppButton>
+      ) : null}
+    </div>
+  );
+}
 
 export function Notice({
   tone,
@@ -46,6 +84,7 @@ export function PaymentResult({
   confirming,
   error,
   payee,
+  successText,
   onContinue,
   onRetry,
   onCheckAgain,
@@ -53,8 +92,10 @@ export function PaymentResult({
 }: {
   payment: PayLinkPayment | undefined;
   confirming: boolean;
-  error?: string | null;
+  error?: PayIssue | null;
   payee?: string | null;
+  /** Overrides the success sentence, e.g. for trust funding. */
+  successText?: (amount: string) => string;
   onContinue: () => void;
   onRetry: () => void;
   onCheckAgain: () => void;
@@ -63,11 +104,24 @@ export function PaymentResult({
   if (confirming && !payment) {
     return <Notice tone="wait" icon={RiLoader4Line} title="Checking your payment…" />;
   }
+  if (!payment && error?.errorCode === "PAYMENT_NOT_FOUND") {
+    // The reference doesn't match a payment of ours: nothing was recorded.
+    return (
+      <div className="grid gap-3">
+        <Notice tone="bad" icon={RiErrorWarningLine} title="We couldn't find that payment">
+          {error.message}
+        </Notice>
+        <AppButton loading={busy} loadingText="Taking you to payment..." onClick={onContinue}>
+          Start payment
+        </AppButton>
+      </div>
+    );
+  }
   if (!payment) {
     return error ? (
       <div className="grid gap-3">
         <Notice tone="bad" icon={RiErrorWarningLine} title="We couldn't check your payment">
-          {/[.!?]$/.test(error.trim()) ? error.trim() : `${error.trim()}.`} If you completed
+          {/[.!?]$/.test(error.message.trim()) ? error.message.trim() : `${error.message.trim()}.`} If you completed
           payment, don&apos;t pay again; the firm will see it shortly.
         </Notice>
         <AppButton variant="outline" loading={busy} loadingText="Checking..." onClick={onCheckAgain}>
@@ -83,7 +137,9 @@ export function PaymentResult({
     case "SUCCESSFUL":
       return (
         <Notice tone="good" icon={RiCheckboxCircleLine} title="Payment received">
-          {amount} was paid to {payee ?? "your law firm"}. A receipt will be on its way.
+          {successText
+            ? successText(amount)
+            : `${amount} was paid to ${payee ?? "your law firm"}. A receipt will be on its way.`}
         </Notice>
       );
     case "FAILED":
@@ -109,15 +165,23 @@ export function PaymentResult({
         </div>
       );
     default:
-      // PROCESSING or REVIEW: received, the provider is still confirming it.
+      // PROCESSING or REVIEW. The backend also reports PROCESSING for a checkout that was
+      // opened but never paid, so don't claim the money arrived: offer both ways forward.
+      // Continuing reuses the same payment key, so it reopens the same checkout.
       return (
         <div className="grid gap-3">
-          <Notice tone="wait" icon={RiTimeLine} title="Payment received, being confirmed">
-            This can take a few minutes and finishes on its own. Please don&apos;t pay again.
+          <Notice tone="wait" icon={RiTimeLine} title="We haven't confirmed a payment yet">
+            If you completed payment, it can take a few minutes to confirm. Please don&apos;t
+            pay again. If you didn&apos;t finish, you can continue where you left off.
           </Notice>
-          <AppButton variant="outline" loading={busy} loadingText="Checking..." onClick={onCheckAgain}>
-            Check again
-          </AppButton>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <AppButton variant="outline" loading={busy} loadingText="Checking..." onClick={onCheckAgain}>
+              Check again
+            </AppButton>
+            <AppButton loading={busy} loadingText="Taking you to payment..." onClick={onContinue}>
+              Continue to payment
+            </AppButton>
+          </div>
         </div>
       );
   }

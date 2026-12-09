@@ -9,7 +9,9 @@ import {
 import { DashboardCard } from "@/components/dashboard-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboard } from "@/hooks/features/use-dashboard";
-import { formatCompactCurrency, formatInteger } from "@/lib/formatter";
+import Link from "next/link";
+import { useBillingOverview } from "@/hooks/features/use-billing";
+import { formatInteger, formatMoney } from "@/lib/formatter";
 import { DashboardError } from "./dashboard-error";
 import {
   RiBriefcase4Line,
@@ -24,12 +26,13 @@ type Stat = {
   value: string;
   hint: string;
   icon: RemixiconComponentType;
+  href?: string;
 };
 
 function StatCard({ stat }: { stat: Stat }) {
   const Icon = stat.icon;
-  return (
-    <DashboardCard>
+  const card = (
+    <DashboardCard className={stat.href ? "h-full transition-colors hover:bg-accent/40" : undefined}>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="font-normal text-xs tracking-wide text-muted-foreground">
           {stat.label}
@@ -45,6 +48,13 @@ function StatCard({ stat }: { stat: Stat }) {
         {stat.hint}
       </CardFooter>
     </DashboardCard>
+  );
+  return stat.href ? (
+    <Link href={stat.href} className="block">
+      {card}
+    </Link>
+  ) : (
+    card
   );
 }
 
@@ -67,6 +77,7 @@ function StatSkeleton() {
 
 export function DashboardStats() {
   const { data, isLoading, isError, error, refetch } = useDashboard();
+  const { data: billing } = useBillingOverview();
 
   if (isError) {
     return (
@@ -103,10 +114,14 @@ export function DashboardStats() {
     },
     {
       label: "Outstanding balance",
-      value: formatCompactCurrency(data.totalOutstanding),
-      hint:
-        data.totalOutstanding > 0 ? "Payment due" : "Account in good standing",
+      value: formatMoney(billing?.totalOutstanding ?? data.totalOutstanding, null),
+      hint: billing?.unpaidInvoiceCount
+        ? `${formatInteger(billing.unpaidInvoiceCount)} unpaid invoice${billing.unpaidInvoiceCount === 1 ? "" : "s"}${billing.onlinePaymentAvailable === false ? "" : " · view and pay"}`
+        : (billing?.totalOutstanding ?? data.totalOutstanding) > 0
+          ? "Payment due"
+          : "Account in good standing",
       icon: RiExchangeDollarLine,
+      href: "/invoices",
     },
     {
       label: "Notifications",

@@ -21,8 +21,14 @@ type RouteContext = {
   }>;
 };
 
+// Pay links are authorised by the token in the link itself, not a session.
+const PUBLIC_PATH_STARTS = ["public/pay/", "public/trust-pay/"];
+
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATH_PREFIXES.some((prefix) => pathname === prefix);
+  return (
+    PUBLIC_PATH_PREFIXES.some((prefix) => pathname === prefix) ||
+    PUBLIC_PATH_STARTS.some((start) => pathname.startsWith(start))
+  );
 }
 
 function createForwardHeaders(request: NextRequest, accessToken?: string) {

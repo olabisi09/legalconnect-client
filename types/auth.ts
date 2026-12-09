@@ -30,6 +30,8 @@ export interface User {
   role: string;
   firmSlug: string;
   firmName: string;
+  /** Public URL of the firm's logo (PNG or JPEG), or null when it has none. */
+  firmLogoUrl?: string | null;
 }
 
 export interface LoginPayload {

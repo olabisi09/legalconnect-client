@@ -16,6 +16,8 @@ export function SiteHeader() {
     "/activity": "Activity",
     "/cases": "Cases",
     "/calendar": "Calendar",
+    "/invoices": "Invoices",
+    "/trust": "Client account",
   };
   // Prefix match so nested routes like /cases/[caseId] keep their section title.
   const title =

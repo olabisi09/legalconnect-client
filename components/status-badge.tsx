@@ -30,13 +30,16 @@ const toneStyles: Record<StatusTone, string> = {
   neutral: "bg-secondary text-muted-foreground",
 };
 
-export function StatusBadge({ value }: Readonly<{ value: string }>) {
+export function StatusBadge({
+  value,
+  label,
+}: Readonly<{ value: string; label?: string }>) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-plexmono text-[10px] uppercase tracking-wide ${toneStyles[statusTone(value)]}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {value.replaceAll("_", " ")}
+      {label ?? value.replaceAll("_", " ")}
     </span>
   );
 }

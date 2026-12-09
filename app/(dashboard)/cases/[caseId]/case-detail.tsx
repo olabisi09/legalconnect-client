@@ -17,6 +17,7 @@ import { DashboardError } from "../../dashboard/dashboard-error";
 import { CaseDeadlines } from "./case-deadlines";
 import { CaseTimeline } from "./case-timeline";
 import { CaseDocuments } from "./case-documents";
+import { InvoicesTable } from "../../invoices/invoices-table";
 
 function BackToCases() {
   return (
@@ -124,6 +125,7 @@ export function CaseDetail({
           <TabsTrigger value="overview">Deadlines</TabsTrigger>
           <TabsTrigger value="timeline">Court updates</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="invoices">Invoices</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <CaseDeadlines caseId={caseId} />
@@ -133,6 +135,13 @@ export function CaseDetail({
         </TabsContent>
         <TabsContent value="documents">
           <CaseDocuments caseId={caseId} />
+        </TabsContent>
+        <TabsContent value="invoices">
+          <DashboardCard>
+            <CardContent>
+              <InvoicesTable caseId={caseId} />
+            </CardContent>
+          </DashboardCard>
         </TabsContent>
       </Tabs>
     </div>

@@ -1,6 +1,23 @@
 import { ApiResponse, PagedResponse } from "@/types/shared";
-import { Notification } from "@/types/notification";
+import type {
+  Notification,
+  NotificationPreferences,
+  NotificationPreferencesPatch,
+  NotificationTypeInfo,
+} from "@/types/notification";
+import type { ClientSession } from "@/types/session";
 import { apiClient, toPage, unwrap } from "./api-client";
+import type { PayLinkKind, PayLinkPayment, PayLinkView } from "@/types/pay";
+import type {
+  BillingOverview,
+  ClientFundingRequest,
+  ClientInvoice,
+  ClientInvoiceDetail,
+  ClientPayment,
+  ClientTrustAccount,
+  ClientTrustTransaction,
+  InvoiceListParams,
+} from "@/types/billing";
 import {
   CaseListParams,
   ClientCaseDeadline,
@@ -62,15 +79,17 @@ export const authAPI = {
     });
   },
 
-  enableMFA: async () =>
-    await apiClient
-      .post<
-        ApiResponse<{ secret: string; qrCodeUrl: string; verified: boolean }>
-      >("/client/auth/mfa/enroll", { type: "totp" })
-      .then(unwrap),
-
-  verifyMFA: async (payload: { code: string }) =>
-    await apiClient.post("/client/auth/mfa/verify", payload).then(unwrap),
+  /**
+   * Changes the password while signed in. The backend signs out the client's other devices and
+   * returns new tokens for this one, which go into the session cookies.
+   */
+  changePassword: async (payload: { currentPassword: string; newPassword: string }) => {
+    const tokens = await apiClient
+      .post<ApiResponse<AuthResponse>>("/client/auth/password/change", payload)
+      .then(unwrap);
+    if (tokens?.accessToken) await authAPI.createSession(tokens);
+    return tokens;
+  },
 
   acceptInvite: async (payload: {
     token: string;
@@ -120,6 +139,32 @@ export const notificationAPI = {
   markAllAsRead: async () =>
     await apiClient
       .post<ApiResponse<{ message: string }>>(`/client/notifications/read-all`)
+      .then(unwrap),
+  types: async () =>
+    await apiClient
+      .get<ApiResponse<NotificationTypeInfo[]>>("/client/notification-preferences/types")
+      .then(unwrap),
+  preferences: async () =>
+    await apiClient
+      .get<ApiResponse<NotificationPreferences>>("/client/notification-preferences")
+      .then(unwrap),
+  /** Sends only what changed; the backend keeps the rest. */
+  updatePreferences: async (patch: NotificationPreferencesPatch) =>
+    await apiClient
+      .patch<ApiResponse<NotificationPreferences>>("/client/notification-preferences", patch)
+      .then(unwrap),
+};
+
+/** The devices the client is signed in on. */
+export const sessionAPI = {
+  list: async () =>
+    await apiClient.get<ApiResponse<ClientSession[]>>("/client/auth/sessions").then(unwrap),
+  signOut: async (id: string) =>
+    await apiClient.delete<ApiResponse<unknown>>(`/client/auth/sessions/${id}`).then(unwrap),
+  /** Signs out every other device; this one stays signed in. */
+  signOutOthers: async () =>
+    await apiClient
+      .post<ApiResponse<{ signedOut: number }>>("/client/auth/sessions/revoke-others")
       .then(unwrap),
 };
 
@@ -209,5 +254,164 @@ export const profileAPI = {
   updateProfile: async (payload: UpdateProfilePayload) =>
     await apiClient
       .put<ApiResponse<ClientProfile>>("/client/profile", payload)
+      .then(unwrap),
+};
+
+/** Public pay-link endpoints, authorised by the token in the emailed link. */
+const payBase = (kind: PayLinkKind, token: string) =>
+  `/public/${kind === "invoice" ? "pay" : "trust-pay"}/${encodeURIComponent(token)}`;
+
+export const payLinkAPI = {
+  view: async ({ kind, token }: { kind: PayLinkKind; token: string }) =>
+    await apiClient
+      .get<ApiResponse<PayLinkView>>(payBase(kind, token))
+      .then(unwrap),
+  /** Starts a checkout; the same idempotencyKey never charges twice. */
+  checkout: async ({
+    kind,
+    token,
+    idempotencyKey,
+  }: {
+    kind: PayLinkKind;
+    token: string;
+    idempotencyKey: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<PayLinkPayment>>(`${payBase(kind, token)}/checkout`, {
+        idempotencyKey,
+      })
+      .then(unwrap),
+  /** After the provider sends the payer back with its transaction reference. */
+  confirm: async ({
+    kind,
+    token,
+    reference,
+  }: {
+    kind: PayLinkKind;
+    token: string;
+    reference: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<PayLinkPayment>>(`${payBase(kind, token)}/confirm`, null, {
+        params: { reference },
+      })
+      .then(unwrap),
+};
+
+/** Reads a file response's name from Content-Disposition, falling back to a default. */
+const fileOf = (response: { data: Blob; headers: Record<string, unknown> }, fallback: string) => {
+  let fileName = fallback;
+  try {
+    fileName = getFileNameFromContentDispositionHeader(
+      (response.headers["content-disposition"] as string | undefined) ?? null,
+    );
+  } catch {
+    // keep the fallback name
+  }
+  return { blob: response.data, fileName };
+};
+
+export const billingAPI = {
+  getOverview: async () =>
+    await apiClient
+      .get<ApiResponse<BillingOverview>>("/client/billing/overview")
+      .then(unwrap),
+  getInvoices: async (params: InvoiceListParams = {}) =>
+    await apiClient
+      .get<ApiResponse<PagedResponse<ClientInvoice>>>("/client/invoices", { params })
+      .then(unwrap),
+  getCaseInvoices: async (caseId: string, params: InvoiceListParams = {}) =>
+    await apiClient
+      .get<
+        ApiResponse<PagedResponse<ClientInvoice>>
+      >(`/client/cases/${caseId}/invoices`, { params })
+      .then(unwrap),
+  getInvoice: async (id: string) =>
+    await apiClient
+      .get<ApiResponse<ClientInvoiceDetail>>(`/client/invoices/${id}`)
+      .then(unwrap),
+  downloadInvoice: async (invoice: Pick<ClientInvoice, "id" | "invoiceNumber">) =>
+    fileOf(
+      await apiClient.get<Blob>(`/client/invoices/${invoice.id}/download`, {
+        responseType: "blob",
+      }),
+      `${invoice.invoiceNumber}.pdf`,
+    ),
+  /** Starts a checkout for what's still owed; the same idempotencyKey never charges twice. */
+  pay: async ({
+    id,
+    idempotencyKey,
+    callbackUrl,
+  }: {
+    id: string;
+    idempotencyKey: string;
+    callbackUrl: string;
+  }) =>
+    await apiClient
+      .post<ApiResponse<ClientPayment>>(`/client/invoices/${id}/pay`, {
+        idempotencyKey,
+        callbackUrl,
+      })
+      .then(unwrap),
+  confirm: async ({ id, reference }: { id: string; reference: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<ClientPayment>
+      >(`/client/invoices/${id}/payments/confirm`, null, { params: { reference } })
+      .then(unwrap),
+};
+
+export const trustAPI = {
+  getAccounts: async () =>
+    await apiClient
+      .get<ApiResponse<ClientTrustAccount[]>>("/client/trust/accounts")
+      .then(unwrap),
+  getTransactions: async (accountId: string) =>
+    await apiClient
+      .get<
+        ApiResponse<ClientTrustTransaction[]>
+      >(`/client/trust/accounts/${accountId}/transactions`)
+      .then(unwrap),
+  downloadStatement: async ({
+    accountId,
+    from,
+    to,
+  }: {
+    accountId: string;
+    from?: string;
+    to?: string;
+  }) =>
+    fileOf(
+      await apiClient.get<Blob>(`/client/trust/accounts/${accountId}/statement/pdf`, {
+        params: { from, to },
+        responseType: "blob",
+      }),
+      "trust-statement.pdf",
+    ),
+  getFundingRequests: async () =>
+    await apiClient
+      .get<ApiResponse<ClientFundingRequest[]>>("/client/trust/funding-requests")
+      .then(unwrap),
+  pay: async ({
+    id,
+    idempotencyKey,
+    callbackUrl,
+  }: {
+    id: string;
+    idempotencyKey: string;
+    callbackUrl: string;
+  }) =>
+    await apiClient
+      .post<
+        ApiResponse<ClientPayment>
+      >(`/client/trust/funding-requests/${id}/pay`, { idempotencyKey, callbackUrl })
+      .then(unwrap),
+  confirm: async ({ id, reference }: { id: string; reference: string }) =>
+    await apiClient
+      .post<
+        ApiResponse<ClientPayment>
+      >(`/client/trust/funding-requests/${id}/payments/confirm`, null, {
+        params: { reference },
+      })
       .then(unwrap),
 };

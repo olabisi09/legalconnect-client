@@ -14,6 +14,9 @@ const AUTH_PAGES = [
   "/reset-password",
   "/accept-invitation",
   "/unavailable",
+  // Public pay-link pages: never send someone paying an invoice to the login page.
+  "/pay",
+  "/trust-pay",
 ];
 
 export const apiClient = axios.create({

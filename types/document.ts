@@ -1,4 +1,4 @@
-// Clients only see documents the firm shared with the case's clients (CASE_CLIENTS).
+// Clients see documents the firm shared with the case's clients (CASE_CLIENTS), plus their own uploads.
 // Field names follow GET /client/cases/{id}/documents and GET /client/documents/{id}.
 
 export interface ClientDocument {
@@ -16,6 +16,28 @@ export interface ClientDocument {
   downloadAvailable?: boolean;
   createdAt?: string;
   updatedAt?: string;
+  /** FIRM, or CLIENT for the signed-in client's own upload. */
+  source?: "FIRM" | "CLIENT";
+  /** The client's own upload: the firm's review. */
+  reviewStatus?: ReviewStatus | null;
+  /** Why the firm turned it down (REJECTED). */
+  reviewReason?: string | null;
+}
+
+export type ReviewStatus = "PENDING_REVIEW" | "ACCEPTED" | "REJECTED";
+
+/** GET /client/documents/upload-rules. Extensions come without dots. */
+export interface UploadRules {
+  allowedExtensions: string[];
+  allowedMimeTypes: string[];
+  maxSizeBytes: number;
+}
+
+export interface UploadDocumentPayload {
+  caseId: string;
+  file: File;
+  title?: string;
+  description?: string;
 }
 
 export interface DocumentListParams {

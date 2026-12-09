@@ -17,6 +17,7 @@ import {
   RiShieldCheckLine,
   RiCheckDoubleLine,
   RiCalendarEventLine,
+  RiChat3Line,
 } from "@remixicon/react";
 import {
   useMarkAllNotificationsAsRead,
@@ -43,6 +44,8 @@ function notificationHref(n: Notification): string | null {
       return n.caseId ? `/cases/${n.caseId}?tab=documents` : null;
     case "HEARING":
       return "/calendar";
+    case "MESSAGE":
+      return n.caseId ? `/cases/${n.caseId}?tab=messages` : null;
     default:
       return n.caseId ? `/cases/${n.caseId}` : null;
   }
@@ -144,6 +147,7 @@ export function Notifications() {
 
 function getNotificationIcon(type: string) {
   const t = type.toLowerCase();
+  if (t.includes("message")) return <RiChat3Line className="h-4 w-4" />;
   if (t.includes("document")) return <RiFileLine className="h-4 w-4" />;
   if (t.includes("invite") || t.includes("team") || t.includes("user"))
     return <RiUserAddLine className="h-4 w-4" />;

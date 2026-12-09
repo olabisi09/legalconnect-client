@@ -24,7 +24,18 @@ import {
   ClientCaseDetail,
   ClientCaseSummary,
 } from "@/types/case";
-import { ClientDocument, DocumentListParams } from "@/types/document";
+import {
+  ClientDocument,
+  DocumentListParams,
+  UploadDocumentPayload,
+  UploadRules,
+} from "@/types/document";
+import type {
+  ClientMessage,
+  ClientMessageCursor,
+  ClientMessagePage,
+  UnreadMessages,
+} from "@/types/message";
 import { CalendarEvent, CalendarParams } from "@/types/calendar";
 import { getFileNameFromContentDispositionHeader } from "./download";
 import {
@@ -218,6 +229,22 @@ export const documentsAPI = {
       .get<ApiResponse<ClientDocument>>(`/client/documents/${documentId}`)
       .then(unwrap),
 
+  uploadRules: async () =>
+    await apiClient
+      .get<ApiResponse<UploadRules>>("/client/documents/upload-rules")
+      .then(unwrap),
+
+  /** Waits for the firm's review (reviewStatus PENDING_REVIEW). */
+  upload: async ({ caseId, file, title, description }: UploadDocumentPayload) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (title) form.append("title", title);
+    if (description) form.append("description", description);
+    return await apiClient
+      .post<ApiResponse<ClientDocument>>(`/client/cases/${caseId}/documents`, form)
+      .then(unwrap);
+  },
+
   /** Raw file stream, not JSON. Falls back to the stored name if the header has none. */
   download: async (document: Pick<ClientDocument, "id" | "name">) => {
     const response = await apiClient.get<Blob>(
@@ -236,6 +263,34 @@ export const documentsAPI = {
 
     return { blob: response.data, fileName };
   },
+};
+
+export const messagesAPI = {
+  /** Oldest first: the latest 30 with no cursor; ?before= pages back, ?after= gets newer ones. */
+  list: async (caseId: string, cursor: ClientMessageCursor = {}) =>
+    await apiClient
+      .get<ApiResponse<ClientMessagePage>>(`/client/cases/${caseId}/messages`, {
+        params: { ...cursor, size: 30 },
+      })
+      .then(unwrap),
+  send: async ({
+    caseId,
+    ...payload
+  }: {
+    caseId: string;
+    body: string;
+    attachmentIds?: string[];
+  }) =>
+    await apiClient
+      .post<ApiResponse<ClientMessage>>(`/client/cases/${caseId}/messages`, payload)
+      .then(unwrap),
+  markRead: async (id: string) => {
+    await apiClient.post(`/client/messages/${id}/read`);
+  },
+  unreadCount: async () =>
+    await apiClient
+      .get<ApiResponse<UnreadMessages>>("/client/messages/unread-count")
+      .then(unwrap),
 };
 
 /** What GET /client/calendar/events sends: one row per hearing or event, with a single date. */

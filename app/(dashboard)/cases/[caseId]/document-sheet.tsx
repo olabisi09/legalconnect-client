@@ -14,6 +14,7 @@ import { formatBytes, formatDateString } from "@/lib/formatter";
 import { DashboardError } from "../../dashboard/dashboard-error";
 import { DocumentFileIcon } from "./document-file-icon";
 import { DownloadButton } from "./download-button";
+import { ReviewStatusBadge } from "./review-status";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -68,6 +69,19 @@ export function DocumentSheet({
                 <SheetDescription>{data.description}</SheetDescription>
               )}
             </SheetHeader>
+
+            {data.source === "CLIENT" ? (
+              <div className="mx-4 space-y-1.5 rounded-[3px] border border-border p-3 text-[12.5px]">
+                <p className="text-muted-foreground">You uploaded this document.</p>
+                <ReviewStatusBadge status={data.reviewStatus} />
+                {data.reviewStatus === "REJECTED" && data.reviewReason ? (
+                  <p className="text-foreground">
+                    <span className="text-muted-foreground">Your law firm said: </span>
+                    {data.reviewReason}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <dl className="px-4">
               <Row label="Type" value={data.fileType || "—"} />

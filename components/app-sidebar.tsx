@@ -130,15 +130,24 @@ export function AppSidebarContent() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-sidebar-foreground/40 font-plexmono text-[11px] font-semibold text-sidebar-foreground">
-            LC
-          </span>
+          {user?.firmLogoUrl ? (
+            // The firm's own logo, on white so any logo reads against the dark sidebar.
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white p-0.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={user.firmLogoUrl} alt="" className="max-h-full max-w-full object-contain" />
+            </span>
+          ) : (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-sidebar-foreground/40 font-plexmono text-[11px] font-semibold text-sidebar-foreground">
+              LC
+            </span>
+          )}
           <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
+            {/* A client knows their firm, not LegalConnect, so the firm's name comes first. */}
             <span className="truncate font-newsreader text-sm font-medium text-sidebar-foreground">
-              LegalConnect
+              {user?.firmName || "LegalConnect"}
             </span>
             <span className="font-plexmono text-[10px] text-sidebar-foreground/50">
-              {user?.firmName || "No organization"}
+              Client portal
             </span>
           </div>
         </div>

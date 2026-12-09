@@ -73,15 +73,17 @@ export const authAPI = {
     });
   },
 
-  enableMFA: async () =>
-    await apiClient
-      .post<
-        ApiResponse<{ secret: string; qrCodeUrl: string; verified: boolean }>
-      >("/client/auth/mfa/enroll", { type: "totp" })
-      .then(unwrap),
-
-  verifyMFA: async (payload: { code: string }) =>
-    await apiClient.post("/client/auth/mfa/verify", payload).then(unwrap),
+  /**
+   * Changes the password while signed in. The backend signs out the client's other devices and
+   * returns new tokens for this one, which go into the session cookies.
+   */
+  changePassword: async (payload: { currentPassword: string; newPassword: string }) => {
+    const tokens = await apiClient
+      .post<ApiResponse<AuthResponse>>("/client/auth/password/change", payload)
+      .then(unwrap);
+    if (tokens?.accessToken) await authAPI.createSession(tokens);
+    return tokens;
+  },
 
   acceptInvite: async (payload: {
     token: string;

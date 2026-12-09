@@ -45,7 +45,7 @@ function AuthStamp({ label = "VERIFIED" }: { label?: string }) {
 function AccessLedgerCard() {
   const entries = [
     { label: "Session opened", meta: "Chrome · Lagos, NG" },
-    { label: "MFA verified", meta: "TOTP" },
+    { label: "Invoice paid", meta: "Card · Credo" },
     { label: "Password rotated", meta: "62 days ago" },
   ];
 
@@ -90,8 +90,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             on the record.
           </h2>
           <p className="mt-4 max-w-[340px] text-[14px] leading-relaxed text-lc-paper/60">
-            Role-based access, MFA, and an audit log on every entity — the same
-            compliance backbone that runs the rest of the firm.
+            Your cases, documents, invoices and client account in one place,
+            with every action recorded — the same backbone that runs the firm.
           </p>
         </div>
 

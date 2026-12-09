@@ -40,15 +40,11 @@ export function useResetPassword() {
   });
 }
 
-export function useEnableMFA() {
+export function useChangePassword() {
   return useMutation({
-    mutationFn: authAPI.enableMFA,
-  });
-}
-
-export function useVerifyMFA() {
-  return useMutation({
-    mutationFn: authAPI.verifyMFA,
+    mutationFn: authAPI.changePassword,
+    // The card shows each refusal next to the field it's about.
+    onError: () => {},
   });
 }
 

@@ -26,6 +26,7 @@ import { useProfile, useUpdateProfile } from "@/hooks/features/use-profile";
 import { useAuthStore } from "@/store/auth-store";
 import { capitalize, getInitials } from "@/lib/utils";
 import type { ClientProfile } from "@/types/profile";
+import { ChangePasswordCard } from "./change-password";
 
 // Limits mirror the backend's column sizes.
 const profileSchema = z.object({
@@ -236,6 +237,8 @@ export function ProfileForm() {
           </form>
         </FormProvider>
       </DashboardCard>
+
+      <ChangePasswordCard />
     </div>
   );
 }

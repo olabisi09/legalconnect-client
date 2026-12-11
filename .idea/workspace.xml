@@ -4,11 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0280ab39-97aa-4df1-80df-7b3a0371a7df" name="Changes" comment="Messages with the firm, document uploads, UTC times&#10;&#10;- Case Messages tab (and /cases/{id}/messages): latest 30, earlier on&#10;  demand, new ones every 30s; firm messages marked read when shown.&#10;- Unread counts on Cases, the case list and the tab.&#10;- Upload a document, checked against the upload rules; own uploads&#10;  show the firm's review and reason.&#10;- Message notices open the case's messages.&#10;- Date-times are no longer cut to their first 10 characters.">
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/layout.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/layout.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/proxy/[...path]/route.ts" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/proxy/[...path]/route.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/hooks/features/use-messages.ts" beforeDir="false" afterPath="$PROJECT_DIR$/hooks/features/use-messages.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/hooks/features/use-notifications.ts" beforeDir="false" afterPath="$PROJECT_DIR$/hooks/features/use-notifications.ts" afterDir="false" />
+    <list default="true" id="0280ab39-97aa-4df1-80df-7b3a0371a7df" name="Changes" comment="Live updates for messages and notices&#10;&#10;- Listen to /client/events/stream: case messages, unread counts and&#10;  notices refresh as they happen; polling slows to 3 minutes while&#10;  connected.&#10;- The proxy streams event responses unbuffered and closes the backend&#10;  request when the browser disconnects.">
+      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-detail.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-detail.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/api.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -58,23 +56,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.2119516462171083" />
-      <entry key="MS500" value="1.9673774933869668" />
-      <entry key="S2" value="3.6151967940599623" />
-      <entry key="S5" value="4.77138282079868" />
-      <entry key="S10" value="5.326502233698465" />
-      <entry key="S30" value="5.760777524802181" />
-      <entry key="S60" value="5.878440398115174" />
-      <entry key="M2" value="5.938724611133554" />
-      <entry key="M5" value="5.975369798308051" />
-      <entry key="M10" value="5.987664798639426" />
-      <entry key="M15" value="5.991772066764412" />
-      <entry key="M30" value="5.99643856212474" />
-      <entry key="H1" value="6.147240368004826" />
-      <entry key="H2" value="8.46629378260678" />
-      <entry key="H4" value="16.109099647912743" />
-      <entry key="D1" value="109.02080212898478" />
-      <entry key="W1" value="369.28489705895134" />
+      <entry key="MS100" value="1.1586781370195467" />
+      <entry key="MS500" value="2.3633685325627813" />
+      <entry key="S2" value="6.537879578212338" />
+      <entry key="S5" value="9.90479063111201" />
+      <entry key="S10" value="11.68691966959192" />
+      <entry key="S30" value="13.159274868315135" />
+      <entry key="S60" value="13.570145425814207" />
+      <entry key="M2" value="13.782636498308964" />
+      <entry key="M5" value="13.918534431487801" />
+      <entry key="M10" value="14.313090723359966" />
+      <entry key="M15" value="15.358906171421175" />
+      <entry key="M30" value="19.38446309933539" />
+      <entry key="H1" value="24.715654592230845" />
+      <entry key="H2" value="30.70055846803117" />
+      <entry key="H4" value="40.23504834233366" />
+      <entry key="D1" value="134.53151369890878" />
+      <entry key="W1" value="396.7196877893238" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -96,23 +94,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.1517499121916728" />
-      <entry key="MS500" value="1.94262161399042" />
-      <entry key="S2" value="3.603448411336157" />
-      <entry key="S5" value="4.765541782795467" />
-      <entry key="S10" value="5.323329775939682" />
-      <entry key="S30" value="5.759656559359868" />
-      <entry key="S60" value="5.877871456824359" />
-      <entry key="M2" value="5.938437984290877" />
-      <entry key="M5" value="5.975254624664208" />
-      <entry key="M10" value="5.987607124210506" />
-      <entry key="M15" value="5.991733597642904" />
-      <entry key="M30" value="5.996419313632184" />
-      <entry key="H1" value="6.147230065929254" />
-      <entry key="H2" value="8.46628281941354" />
-      <entry key="H4" value="16.109084038377567" />
-      <entry key="D1" value="109.02077967226597" />
-      <entry key="W1" value="369.28488598820115" />
+      <entry key="MS100" value="0.9543325871029373" />
+      <entry key="MS500" value="2.3049333436717605" />
+      <entry key="S2" value="6.507860077918255" />
+      <entry key="S5" value="9.888677740091165" />
+      <entry key="S10" value="11.677875058235808" />
+      <entry key="S30" value="13.155999858490846" />
+      <entry key="S60" value="13.568472439408033" />
+      <entry key="M2" value="13.78179089373171" />
+      <entry key="M5" value="13.918193897031593" />
+      <entry key="M10" value="14.31291792119714" />
+      <entry key="M15" value="15.358786634143849" />
+      <entry key="M30" value="19.384394993330808" />
+      <entry key="H1" value="24.715614749948845" />
+      <entry key="H2" value="30.700532117663602" />
+      <entry key="H4" value="40.23502550872034" />
+      <entry key="D1" value="134.53149019632158" />
+      <entry key="W1" value="396.7196765221571" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
@@ -198,6 +196,7 @@
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning." />
     <MESSAGE value="Messages with the firm, document uploads, UTC times&#10;&#10;- Case Messages tab (and /cases/{id}/messages): latest 30, earlier on&#10;  demand, new ones every 30s; firm messages marked read when shown.&#10;- Unread counts on Cases, the case list and the tab.&#10;- Upload a document, checked against the upload rules; own uploads&#10;  show the firm's review and reason.&#10;- Message notices open the case's messages.&#10;- Date-times are no longer cut to their first 10 characters." />
-    <option name="LAST_COMMIT_MESSAGE" value="Messages with the firm, document uploads, UTC times&#10;&#10;- Case Messages tab (and /cases/{id}/messages): latest 30, earlier on&#10;  demand, new ones every 30s; firm messages marked read when shown.&#10;- Unread counts on Cases, the case list and the tab.&#10;- Upload a document, checked against the upload rules; own uploads&#10;  show the firm's review and reason.&#10;- Message notices open the case's messages.&#10;- Date-times are no longer cut to their first 10 characters." />
+    <MESSAGE value="Live updates for messages and notices&#10;&#10;- Listen to /client/events/stream: case messages, unread counts and&#10;  notices refresh as they happen; polling slows to 3 minutes while&#10;  connected.&#10;- The proxy streams event responses unbuffered and closes the backend&#10;  request when the browser disconnects." />
+    <option name="LAST_COMMIT_MESSAGE" value="Live updates for messages and notices&#10;&#10;- Listen to /client/events/stream: case messages, unread counts and&#10;  notices refresh as they happen; polling slows to 3 minutes while&#10;  connected.&#10;- The proxy streams event responses unbuffered and closes the backend&#10;  request when the browser disconnects." />
   </component>
 </project>

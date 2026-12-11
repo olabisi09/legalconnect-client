@@ -30,6 +30,7 @@ import {
   UploadDocumentPayload,
   UploadRules,
 } from "@/types/document";
+import type { ClientProceeding } from "@/types/proceeding";
 import type {
   ClientMessage,
   ClientMessageCursor,
@@ -263,6 +264,20 @@ export const documentsAPI = {
 
     return { blob: response.data, fileName };
   },
+};
+
+export const proceedingsAPI = {
+  list: async (caseId: string) =>
+    await apiClient
+      .get<ApiResponse<ClientProceeding[]>>(`/client/cases/${caseId}/proceedings`)
+      .then(unwrap),
+  /** Labels for the proceeding codes (a public list). */
+  labels: async () =>
+    await apiClient
+      .get<ApiResponse<Record<string, { code: string; label: string }[]>>>("/public/lookups", {
+        params: { types: "proceedingKind,proceedingRole,proceedingStatus,proceedingOutcome" },
+      })
+      .then(unwrap),
 };
 
 export const messagesAPI = {

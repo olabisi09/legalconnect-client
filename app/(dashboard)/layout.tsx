@@ -1,5 +1,6 @@
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
+import { LiveEvents } from "@/components/live-events";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Suspense } from "react";
 
@@ -17,6 +18,7 @@ export default async function DashboardLayout({
         } as React.CSSProperties
       }
     >
+      <LiveEvents />
       <AppSidebar />
       <SidebarInset>
         <Suspense fallback={<></>}>

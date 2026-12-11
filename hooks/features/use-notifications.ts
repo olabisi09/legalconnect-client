@@ -1,4 +1,5 @@
 import { notificationAPI } from "@/lib/api";
+import { useLivePollInterval } from "@/lib/live-status";
 import type { NotificationPreferences, NotificationPreferencesPatch } from "@/types/notification";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -10,11 +11,13 @@ export const useNotifications = (params?: { page?: number; size?: number }) => {
   });
 };
 
+/** Live events refresh it; the poll is the safety net (fast only while they're down). */
 export const useNotificationUnreadCount = () => {
+  const pollMs = useLivePollInterval();
   return useQuery({
     queryKey: ["unread-count"],
-
     queryFn: () => notificationAPI.getUnreadCount(),
+    refetchInterval: pollMs,
   });
 };
 

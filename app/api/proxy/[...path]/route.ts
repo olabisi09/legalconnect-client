@@ -106,6 +106,8 @@ async function forwardRequest(
     body,
     cache: "no-store",
     redirect: "manual",
+    // When the browser goes away (a live event stream closing), stop the backend request too.
+    signal: request.signal,
   });
 }
 
@@ -120,6 +122,13 @@ function toClientResponse(response: Response): Response {
   const disposition = response.headers.get("content-disposition");
   if (disposition) {
     headers.set("content-disposition", disposition);
+  }
+
+  // Live events (text/event-stream): stop anything between here and the browser
+  // from buffering or compressing the stream (no-transform also turns off Next's gzip).
+  if (contentType?.startsWith("text/event-stream")) {
+    headers.set("cache-control", "no-cache, no-transform");
+    headers.set("x-accel-buffering", "no");
   }
 
   return new Response(response.body, {

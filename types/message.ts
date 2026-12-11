@@ -10,7 +10,7 @@ export interface ClientMessage {
   /** Open with GET /client/documents/{id}. */
   attachments: { id: string; name: string }[];
   createdAt: string;
-  /** Firm message: when a client on the case first read it. Client message: when the firm did. */
+  /** Firm message: when the signed-in client read it. Client message: when the firm first did. */
   readAt: string | null;
 }
 

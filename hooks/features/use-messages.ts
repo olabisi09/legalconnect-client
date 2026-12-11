@@ -51,13 +51,13 @@ export const useSendMessage = () =>
 export const useMarkMessageRead = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: messagesAPI.markRead,
+    mutationFn: messagesAPI.markReadUpTo,
     onError: () => {},
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UNREAD_KEY }),
   });
 };
 
-/** Unread firm messages, in all and by case; checked every minute. */
+/** The signed-in client's unread firm messages, in all and by case; checked every minute. */
 export const useUnreadMessages = () =>
   useQuery({
     queryKey: UNREAD_KEY,

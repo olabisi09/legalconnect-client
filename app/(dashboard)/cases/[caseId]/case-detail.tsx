@@ -20,9 +20,10 @@ import { CaseTimeline } from "./case-timeline";
 import { CaseDocuments } from "./case-documents";
 import { InvoicesTable } from "../../invoices/invoices-table";
 import { CaseMessages } from "./case-messages";
+import { CaseProceedings } from "./case-proceedings";
 import { useUnreadMessages } from "@/hooks/features/use-messages";
 
-const CASE_TABS = ["overview", "timeline", "messages", "documents", "invoices"];
+const CASE_TABS = ["overview", "court", "timeline", "messages", "documents", "invoices"];
 
 function BackToCases() {
   return (
@@ -134,6 +135,7 @@ export function CaseDetail({
       <Tabs key={tab} defaultValue={tab}>
         <TabsList variant="line">
           <TabsTrigger value="overview">Deadlines</TabsTrigger>
+          <TabsTrigger value="court">Court</TabsTrigger>
           <TabsTrigger value="timeline">Court updates</TabsTrigger>
           <TabsTrigger value="messages">
             Messages
@@ -148,6 +150,9 @@ export function CaseDetail({
         </TabsList>
         <TabsContent value="overview">
           <CaseDeadlines caseId={caseId} />
+        </TabsContent>
+        <TabsContent value="court">
+          <CaseProceedings caseId={caseId} />
         </TabsContent>
         <TabsContent value="timeline">
           <CaseTimeline caseId={caseId} />

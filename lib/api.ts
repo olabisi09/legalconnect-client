@@ -30,6 +30,7 @@ import {
   UploadDocumentPayload,
   UploadRules,
 } from "@/types/document";
+import type { ClientProceeding } from "@/types/proceeding";
 import type {
   ClientMessage,
   ClientMessageCursor,
@@ -265,6 +266,20 @@ export const documentsAPI = {
   },
 };
 
+export const proceedingsAPI = {
+  list: async (caseId: string) =>
+    await apiClient
+      .get<ApiResponse<ClientProceeding[]>>(`/client/cases/${caseId}/proceedings`)
+      .then(unwrap),
+  /** Labels for the proceeding codes (a public list). */
+  labels: async () =>
+    await apiClient
+      .get<ApiResponse<Record<string, { code: string; label: string }[]>>>("/public/lookups", {
+        params: { types: "proceedingKind,proceedingRole,proceedingStatus,proceedingOutcome" },
+      })
+      .then(unwrap),
+};
+
 export const messagesAPI = {
   /** Oldest first: the latest 30 with no cursor; ?before= pages back, ?after= gets newer ones. */
   list: async (caseId: string, cursor: ClientMessageCursor = {}) =>
@@ -284,9 +299,13 @@ export const messagesAPI = {
     await apiClient
       .post<ApiResponse<ClientMessage>>(`/client/cases/${caseId}/messages`, payload)
       .then(unwrap),
-  markRead: async (id: string) => {
-    await apiClient.post(`/client/messages/${id}/read`);
-  },
+  /** Marks the firm's messages up to that one read, for the signed-in client only. */
+  markReadUpTo: async ({ caseId, upToMessageId }: { caseId: string; upToMessageId: string }) =>
+    await apiClient
+      .post<ApiResponse<{ marked: number }>>(`/client/cases/${caseId}/messages/read`, {
+        upToMessageId,
+      })
+      .then(unwrap),
   unreadCount: async () =>
     await apiClient
       .get<ApiResponse<UnreadMessages>>("/client/messages/unread-count")

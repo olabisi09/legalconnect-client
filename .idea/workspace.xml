@@ -4,20 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="0280ab39-97aa-4df1-80df-7b3a0371a7df" name="Changes" comment="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning.">
+    <list default="true" id="0280ab39-97aa-4df1-80df-7b3a0371a7df" name="Changes" comment="Live updates for messages and notices&#10;&#10;- Listen to /client/events/stream: case messages, unread counts and&#10;  notices refresh as they happen; polling slows to 3 minutes while&#10;  connected.&#10;- The proxy streams event responses unbuffered and closes the backend&#10;  request when the browser disconnects.">
       <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-detail.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-detail.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-documents.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/case-documents.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/document-sheet.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/[caseId]/document-sheet.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/cases/cases-list.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/cases/cases-list.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/dashboard/upcoming-deadlines.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/dashboard/upcoming-deadlines.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/invoices/[invoiceId]/invoice-detail.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/invoices/[invoiceId]/invoice-detail.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/(dashboard)/trust/funding-requests.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/app/(dashboard)/trust/funding-requests.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/app-sidebar.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/app-sidebar.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/notifications.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/notifications.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/hooks/features/use-documents.ts" beforeDir="false" afterPath="$PROJECT_DIR$/hooks/features/use-documents.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/api.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/formatter.ts" beforeDir="false" afterPath="$PROJECT_DIR$/lib/formatter.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/types/document.ts" beforeDir="false" afterPath="$PROJECT_DIR$/types/document.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -43,15 +32,22 @@
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "bornbylove"
-  }
+  "lastFilter": {}
 }]]></component>
   <component name="GithubPullRequestsUISettings"><![CDATA[{
   "selectedUrlAndAccountId": {
     "url": "https://github.com/olabisi09/legalconnect-client.git",
     "accountId": "82a8a812-ca7d-41cd-bed6-10d6d2bf81ca"
+  },
+  "recentNewPullRequestHead": {
+    "server": {
+      "useHttp": false,
+      "host": "github.com",
+      "port": null,
+      "suffix": null
+    },
+    "owner": "olabisi09",
+    "repository": "legalconnect-client"
   }
 }]]></component>
   <component name="McpProjectServerCommands">
@@ -60,23 +56,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000095280829138" />
-      <entry key="MS500" value="1.277701514066484" />
-      <entry key="S2" value="4.865772277460309" />
-      <entry key="S5" value="10.506758687651716" />
-      <entry key="S10" value="15.23415060983047" />
-      <entry key="S30" value="20.417309655030525" />
-      <entry key="S60" value="22.106997106828796" />
-      <entry key="M2" value="23.02635026459522" />
-      <entry key="M5" value="23.603832736032384" />
-      <entry key="M10" value="23.835112961677748" />
-      <entry key="M15" value="24.183182151930094" />
-      <entry key="M30" value="27.18240085849333" />
-      <entry key="H1" value="37.363949998169275" />
-      <entry key="H2" value="58.900094626850944" />
-      <entry key="H4" value="91.89777617792262" />
-      <entry key="D1" value="214.0245545494866" />
-      <entry key="W1" value="343.3599355642106" />
+      <entry key="MS100" value="1.1586781370195467" />
+      <entry key="MS500" value="2.3633685325627813" />
+      <entry key="S2" value="6.537879578212338" />
+      <entry key="S5" value="9.90479063111201" />
+      <entry key="S10" value="11.68691966959192" />
+      <entry key="S30" value="13.159274868315135" />
+      <entry key="S60" value="13.570145425814207" />
+      <entry key="M2" value="13.782636498308964" />
+      <entry key="M5" value="13.918534431487801" />
+      <entry key="M10" value="14.313090723359966" />
+      <entry key="M15" value="15.358906171421175" />
+      <entry key="M30" value="19.38446309933539" />
+      <entry key="H1" value="24.715654592230845" />
+      <entry key="H2" value="30.70055846803117" />
+      <entry key="H4" value="40.23504834233366" />
+      <entry key="D1" value="134.53151369890878" />
+      <entry key="W1" value="396.7196877893238" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -98,23 +94,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.965945151317025" />
-      <entry key="MS500" value="1.2661206567854506" />
-      <entry key="S2" value="4.8443220836301295" />
-      <entry key="S5" value="10.477813936704436" />
-      <entry key="S10" value="15.203326193078642" />
-      <entry key="S30" value="20.398275280459213" />
-      <entry key="S60" value="22.09576115005878" />
-      <entry key="M2" value="23.020236460535276" />
-      <entry key="M5" value="23.601258676773686" />
-      <entry key="M10" value="23.833802804909457" />
-      <entry key="M15" value="24.18229898105454" />
-      <entry key="M30" value="27.181931874596607" />
-      <entry key="H1" value="37.363671390091696" />
-      <entry key="H2" value="58.89991080718114" />
-      <entry key="H4" value="91.89765023981822" />
-      <entry key="D1" value="214.02451000767812" />
-      <entry key="W1" value="343.35992524869806" />
+      <entry key="MS100" value="0.9543325871029373" />
+      <entry key="MS500" value="2.3049333436717605" />
+      <entry key="S2" value="6.507860077918255" />
+      <entry key="S5" value="9.888677740091165" />
+      <entry key="S10" value="11.677875058235808" />
+      <entry key="S30" value="13.155999858490846" />
+      <entry key="S60" value="13.568472439408033" />
+      <entry key="M2" value="13.78179089373171" />
+      <entry key="M5" value="13.918193897031593" />
+      <entry key="M10" value="14.31291792119714" />
+      <entry key="M15" value="15.358786634143849" />
+      <entry key="M30" value="19.384394993330808" />
+      <entry key="H1" value="24.715614749948845" />
+      <entry key="H2" value="30.700532117663602" />
+      <entry key="H4" value="40.23502550872034" />
+      <entry key="D1" value="134.53149019632158" />
+      <entry key="W1" value="396.7196765221571" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
@@ -199,6 +195,8 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning." />
-    <option name="LAST_COMMIT_MESSAGE" value="Client portal: public invoice and trust pay-link pages&#10;&#10;- /pay/[token] and /trust-pay/[token]: view what's owed, pay via the&#10;  provider's checkout, confirm on return; expired/replaced/paid states;&#10;  idempotency key per link.&#10;- API proxy treats public pay-link endpoints as public; payers are&#10;  never redirected to login.&#10;- formatMoney; suppress expected &lt;html&gt; hydration warning." />
+    <MESSAGE value="Messages with the firm, document uploads, UTC times&#10;&#10;- Case Messages tab (and /cases/{id}/messages): latest 30, earlier on&#10;  demand, new ones every 30s; firm messages marked read when shown.&#10;- Unread counts on Cases, the case list and the tab.&#10;- Upload a document, checked against the upload rules; own uploads&#10;  show the firm's review and reason.&#10;- Message notices open the case's messages.&#10;- Date-times are no longer cut to their first 10 characters." />
+    <MESSAGE value="Live updates for messages and notices&#10;&#10;- Listen to /client/events/stream: case messages, unread counts and&#10;  notices refresh as they happen; polling slows to 3 minutes while&#10;  connected.&#10;- The proxy streams event responses unbuffered and closes the backend&#10;  request when the browser disconnects." />
+    <option name="LAST_COMMIT_MESSAGE" value="Live updates for messages and notices&#10;&#10;- Listen to /client/events/stream: case messages, unread counts and&#10;  notices refresh as they happen; polling slows to 3 minutes while&#10;  connected.&#10;- The proxy streams event responses unbuffered and closes the backend&#10;  request when the browser disconnects." />
   </component>
 </project>

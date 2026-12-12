@@ -68,20 +68,19 @@ export function CaseMessages({
       .filter((m) => (seen.has(m.id) ? false : (seen.add(m.id), true)));
   }, [query.data]);
 
-  // The firm's messages count as read once a client on the case has seen them.
-  const marked = useRef(new Set<string>());
+  // Reads are per client: once shown, mark the firm's messages up to the newest one read.
+  const markedUpTo = useRef<string | null>(null);
+  const newest = messages.at(-1);
+  const hasUnread = messages.some((m) => !m.fromMe && m.senderType === "STAFF" && !m.readAt);
   useEffect(() => {
-    for (const m of messages) {
-      if (!m.fromMe && m.senderType === "STAFF" && !m.readAt && !marked.current.has(m.id)) {
-        marked.current.add(m.id);
-        markRead.mutate(m.id);
-      }
-    }
-  }, [messages, markRead]);
+    if (!newest || !hasUnread || markedUpTo.current === newest.id) return;
+    markedUpTo.current = newest.id;
+    markRead.mutate({ caseId, upToMessageId: newest.id });
+  }, [newest, hasUnread, caseId, markRead]);
 
   // Keep the newest message in view as messages arrive.
   const bottom = useRef<HTMLDivElement>(null);
-  const newestId = messages.at(-1)?.id;
+  const newestId = newest?.id;
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [newestId]);

@@ -6,10 +6,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { messagesAPI } from "@/lib/api";
+import { useLivePollInterval } from "@/lib/live-status";
 import type { ClientMessageCursor } from "@/types/message";
 
 const UNREAD_KEY = ["client-unread-messages"];
-const POLL_MS = 30_000;
 
 /**
  * A case's messages. The first page is the latest 30; older pages come before it
@@ -31,12 +31,14 @@ export const useCaseMessages = (caseId: string) => {
     refetchOnWindowFocus: false,
   });
 
+  // Live events refresh the thread; polling is the safety net (fast only while they're down).
+  const pollMs = useLivePollInterval();
   const { fetchNextPage, isSuccess } = query;
   useEffect(() => {
     if (!isSuccess) return;
-    const timer = setInterval(() => fetchNextPage(), POLL_MS);
+    const timer = setInterval(() => fetchNextPage(), pollMs);
     return () => clearInterval(timer);
-  }, [fetchNextPage, isSuccess]);
+  }, [fetchNextPage, isSuccess, pollMs]);
 
   return query;
 };
@@ -51,16 +53,18 @@ export const useSendMessage = () =>
 export const useMarkMessageRead = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: messagesAPI.markRead,
+    mutationFn: messagesAPI.markReadUpTo,
     onError: () => {},
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UNREAD_KEY }),
   });
 };
 
-/** Unread firm messages, in all and by case; checked every minute. */
-export const useUnreadMessages = () =>
-  useQuery({
+/** The signed-in client's unread firm messages, in all and by case. */
+export const useUnreadMessages = () => {
+  const pollMs = useLivePollInterval();
+  return useQuery({
     queryKey: UNREAD_KEY,
     queryFn: messagesAPI.unreadCount,
-    refetchInterval: 60_000,
+    refetchInterval: pollMs,
   });
+};
